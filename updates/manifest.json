@@ -1,9 +1,9 @@
 {
   "version": "ALPHA",
-  "notes": "BRAWL IQ ALPHA \u2014 Team Intelligence preview. Includes composition comparison with evidence notes; role-based starting lanes and matchup targets; mode-specific opening, mid-game and close-out plans; and competitive gadget, Star Power, Hypercharge and gear recommendations for the supported Ranked Brawlers. This is an early-access release: recommendations and match plans require validation in real Ranked matches. The composition index is not a win probability. Existing database and API-key files are not part of this update.",
+  "notes": "Corestats Pro Scrim Meta import; separate pick, ban, presence and win-rate signals; ban-only rows contribute to ban advice but not pick strength; imported snapshots are persisted locally across server restarts. No automated Corestats scraping.",
   "files": {
-    "index.html": "21f8b3e446d9d85609be38c8da1dae5991b03bb5bdd0f5bca862d870805d177f",
-    "server.py": "41ac797ab477462e4f807a4d61e35b379b34561eaa2af62dac26d2c3f70b6d80",
+    "index.html": "e10be319d36d335dc2c10088ca82feadf4e9b65dace1993b24408cfa7ac1d68d",
+    "server.py": "6f1e39d169e971ea368474d554484e0b81b5600fa309d70f6c30912541798c5d",
     "VERSION": "1921b918b15842c7fdb115078e610263fac85f159c1d8e0ecec3d89a0faa4005"
   }
 }
