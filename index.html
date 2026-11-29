@@ -43,6 +43,17 @@
 @media(max-width:700px){.enemy-report-pick{grid-template-columns:16px 1fr}.enemy-report-pick small{grid-column:2;text-align:left}.ban-groups{grid-template-columns:1fr}.analytics-filter-controls{width:100%}.analytics-filter-controls label,.analytics-filter-controls select{width:100%}.draft-side-control{align-items:flex-start}}
 
 
+/* Draft-ranked picker and enemy threat shortlist */
+.picker-more{display:flex;justify-content:center;margin-top:9px;min-height:28px}
+.brawler-grid{max-height:350px}
+.brawler-tile.top-ranked{border-color:rgba(77,217,245,.30);background:linear-gradient(180deg,rgba(30,66,83,.45),#101b2b)}
+.brawler-tile .tile-meta{font-weight:900;color:#8fe3ee}
+.brawler-tile .rank-mark{background:rgba(77,217,245,.15);border-radius:5px;padding:2px 4px;color:#9beefa}
+.threat-pick{grid-template-columns:18px minmax(0,1fr);align-items:start;padding:9px 0}
+.threat-pick strong{display:flex;align-items:center;gap:7px;font-size:10px}
+.threat-pick strong img{width:29px;height:29px;object-fit:contain}
+.threat-pick small{grid-column:2;text-align:left;font-size:9px;color:#9eb1c8;line-height:1.45}
+.threat-reason{grid-column:2;font-size:8px;color:#e5c98f;line-height:1.4;margin-top:-2px}
 /* BotDrafts-inspired workflow: current turn, map meta, pick reasons and searchable evidence. */
 .picker-sort{min-width:150px;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:8px 10px;border-radius:8px;font-size:10px;font-weight:800}
 .brawler-tile .tile-meta{display:block;margin-top:3px;font-size:8px;line-height:1.3;color:#8fe3ee;white-space:normal;overflow:visible}
@@ -146,6 +157,45 @@
 @media(max-width:900px){.team-intel-layout{grid-template-columns:1fr}}
 @media(max-width:600px){.lane-grid{grid-template-columns:1fr}.builds-grid{grid-template-columns:1fr}.edge-row{grid-template-columns:78px minmax(0,1fr) 34px}}
 
+
+/* ALPHA draft picker refresh: place ranked roster beside the board, not below it. */
+.sidebar-picker{margin-top:18px;padding-top:15px;border-top:1px solid rgba(124,153,192,.15)}
+.picker-section-head{margin-bottom:10px}
+.recommendations{position:static;align-self:start}
+.sidebar-picker .picker-head{display:grid;grid-template-columns:1fr;align-items:stretch;gap:8px}
+.sidebar-picker .picker-filters{gap:4px}
+.sidebar-picker .filter-btn{padding:6px 7px;font-size:8px}
+.sidebar-picker .picker-sort{max-width:100%;width:100%;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:9px 10px;border-radius:8px}
+.sidebar-picker .brawler-grid{grid-template-columns:1fr;gap:5px;max-height:390px;overflow:auto;padding:2px 3px 5px 0}
+.sidebar-picker .brawler-tile{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:repeat(4,auto);align-items:center;column-gap:8px;text-align:left;padding:6px 28px 6px 7px;min-height:57px}
+.sidebar-picker .brawler-tile img{grid-column:1;grid-row:1 / span 4;width:40px;height:42px;margin:0;max-width:none}
+.sidebar-picker .brawler-tile span{grid-column:2;grid-row:1;text-align:left;font-size:10px}
+.sidebar-picker .brawler-tile small:nth-of-type(1){grid-column:2;grid-row:2;text-align:left}
+.sidebar-picker .brawler-tile .tile-meta{grid-column:2;grid-row:3;text-align:left;color:#9fdff0}
+.sidebar-picker .brawler-tile .tile-sample{grid-column:2;grid-row:4;text-align:left;white-space:normal}
+.sidebar-picker .brawler-tile .mini-mark{top:7px;right:8px}
+.sidebar-picker .picker-more{margin-top:8px}
+.sidebar-picker .search-wrap{min-width:100%}
+.sidebar-picker .panel-kicker{line-height:1.45}
+@media(max-width:1050px){.sidebar-picker .brawler-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar-picker .brawler-tile{grid-template-columns:38px minmax(0,1fr)}.sidebar-picker .brawler-tile img{width:36px;height:38px}}
+@media(max-width:760px){.sidebar-picker .brawler-grid{grid-template-columns:1fr}}
+
+
+/* Corestats Pro evidence import */
+.corestats-panel{margin-bottom:16px;border-color:rgba(77,217,245,.22)}
+.corestats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.corestats-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.corestats-field label{font-size:9px;color:var(--muted);font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+.corestats-field input,.corestats-field select,.corestats-paste{width:100%;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:9px 10px;border-radius:8px;outline:none}
+.corestats-paste{min-height:125px;resize:vertical;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+.corestats-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px}
+.corestats-foot{font-size:10px;line-height:1.55;color:var(--muted);margin-top:9px}
+.corestats-metrics{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.corestats-metrics span{font-size:9px;padding:4px 7px;border:1px solid rgba(77,217,245,.16);border-radius:6px;color:#b3dce6;background:rgba(77,217,245,.05)}
+.corestats-source{color:#8fe3ee!important;font-weight:850}
+@media(max-width:850px){.corestats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.corestats-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 <body>
@@ -191,15 +241,10 @@
       </div>
       <div class="versus" id="draftVersus">V S</div>
       <div class="ban-row ban-board"><span class="ban-label">BANS · 3 PER TEAM</span><div id="banList" class="ban-groups"><div class="empty-state">No bans selected.</div></div></div>
-      <div class="picker">
-        <div class="picker-head"><div class="search-wrap"><span class="search-icon">⌕</span><input id="brawlerSearch" class="searchbox" type="search" placeholder="Search Brawlers…"></div><div class="picker-filters" id="classFilters"><button class="filter-btn active" data-class="All">ALL</button><button class="filter-btn" data-class="Tank">TANK</button><button class="filter-btn" data-class="Marksman">MARKSMAN</button><button class="filter-btn" data-class="Assassin">ASSASSIN</button><button class="filter-btn" data-class="Support">SUPPORT</button><button class="filter-btn" data-class="Controller">CONTROL</button><button class="filter-btn" data-class="Damage Dealer">DAMAGE</button><button class="filter-btn" data-class="Artillery">ARTILLERY</button></div><select id="pickerSort" class="picker-sort" aria-label="Sort Brawlers"><option value="mapPopularity">Most played here</option><option value="mapWinRate">Best map results</option><option value="name">Name A–Z</option></select></div>
-        <div id="brawlerGrid" class="brawler-grid"><div class="skeleton" style="grid-column:1/-1;height:220px"></div></div>
-        <div class="panel-kicker" style="margin-top:10px">Tap a Brawler to pick or ban it. Tile stats show appearances and observed team win rate on this exact map.</div>
-      </div>
     </div>
     <aside class="panel recommendations">
       <div class="panel-head"><div><div class="panel-title">Best picks for this draft</div><div class="panel-kicker">Map meta, team fit and revealed enemy picks.</div></div><span class="tag green">DRAFT IQ</span></div>
-      <p class="rec-intro" id="recIntro">Recommendations update as you change the map, team picks, and bans.</p>
+      <p class="rec-intro" id="recIntro">Recommendations update as you change the map, team picks, and bans.</p><div class="panel-kicker" id="draftProSourceNote">Corestats Pro snapshots can be imported in Data Lab; no automatic Corestats scraping is performed.</div>
       <div class="account-picks" id="accountPicksPanel">
         <div class="account-picks-title">PICK AVAILABILITY</div>
         <div class="account-picks-toggle"><button type="button" class="active" id="competitiveModeBtn">Competitive Best Picks</button><button type="button" id="myAccountModeBtn">My Account Picks</button></div>
@@ -211,10 +256,18 @@
         </div>
       </div>
       <div id="recommendationList"><div class="empty-state">Loading Brawler data…</div></div>
+
+      <div class="picker sidebar-picker">
+        <div class="picker-section-head"><div class="panel-title">Brawler selection</div><div class="panel-kicker">Ranked by fit for the live draft. Search any Brawler.</div></div>
+        <div class="picker-head"><div class="search-wrap"><span class="search-icon">⌕</span><input id="brawlerSearch" class="searchbox" type="search" placeholder="Search Brawlers…"></div><div class="picker-filters" id="classFilters"><button class="filter-btn active" data-class="All">ALL</button><button class="filter-btn" data-class="Tank">TANK</button><button class="filter-btn" data-class="Marksman">MARKSMAN</button><button class="filter-btn" data-class="Assassin">ASSASSIN</button><button class="filter-btn" data-class="Support">SUPPORT</button><button class="filter-btn" data-class="Controller">CONTROL</button><button class="filter-btn" data-class="Damage Dealer">DAMAGE</button><button class="filter-btn" data-class="Artillery">ARTILLERY</button></div><select id="pickerSort" class="picker-sort" aria-label="Sort Brawlers"><option value="bestForDraft">Best for this draft</option><option value="mapMeta">Pro meta on this map</option><option value="mapPopularity">Most played locally</option><option value="mapWinRate">Best local map results</option><option value="name">Name A–Z</option></select></div>
+        <div id="brawlerGrid" class="brawler-grid"><div class="skeleton" style="grid-column:1/-1;height:220px"></div></div>
+        <div id="pickerMore" class="picker-more"></div>
+        <div class="panel-kicker" style="margin-top:10px">Top options are ranked for the live draft. Search to jump to any Brawler, or reveal the full roster.</div>
+      </div>
       <div id="enemyMatchupReport" class="enemy-report" style="display:none"></div>
       <div class="ban-recommendations" id="banRecommendations"><div class="enemy-report-head">Biggest threats · ban priority</div><div class="enemy-report-sub">Choose a map to see Brawlers with strong observed map results and high pick frequency.</div><div class="empty-state">Loading map evidence…</div></div>
       <div class="why-list" id="draftBreakdown"><b>How scores work</b><div>• Map + mode performance, with sample size</div><div>• Team composition and teammate-pair results</div><div>• Enemy-specific matchup evidence when picks are revealed</div><div>• Draft position changes the weight of safe picks vs counters</div></div>
-      <div class="data-note"><span>ⓘ</span><div><strong>Draft fit score ≠ win probability.</strong> Mode meta is a recent Masters-to-Pro sample; map, synergy and head-to-head adjustments come from BRAWL IQ's local Ranked collection. Enemy matchup rates describe team outcomes when a candidate faced that Brawler, not 1v1 duels. Where records are thin, the engine leaves the matchup unknown rather than inventing a class-based counter.</div></div>
+      <div class="data-note"><span>ⓘ</span><div><strong>Draft fit score ≠ win probability.</strong> Map-specific Corestats Pro pick/ban evidence is used when imported; otherwise BRAWL IQ uses its dated competitive fallback and local Ranked collection. Enemy matchup rates are team outcomes, not 1v1 duels. Aggregate pick/ban tables do not prove counters; direct counters require lineup-and-result evidence.</div></div>
     </aside>
   </div>
   <div class="team-intel-layout">
@@ -316,8 +369,27 @@
     <div class="collector-note">The app updater verifies SHA-256 checksums, backs up replaced code files, and never modifies your database or private API-key file. The update source must be a public GitHub repository.</div>
   </div>
 
+  <div class="panel corestats-panel" id="corestatsPanel">
+    <div class="panel-head"><div><div class="panel-title">2. Corestats Pro scrim evidence</div><div class="panel-kicker">Import a map-specific Pro Scrim Meta table. It improves pick, ban, and likely-enemy-pick rankings for that map.</div></div><span class="tag green" id="corestatsBadge">NO PRO SNAPSHOTS</span></div>
+    <div class="corestats-grid">
+      <div class="corestats-field"><label for="corestatsModeSelect">Mode</label><select id="corestatsModeSelect"><option>Loading modes…</option></select></div>
+      <div class="corestats-field"><label for="corestatsMapSelect">Map</label><select id="corestatsMapSelect"><option>Loading maps…</option></select></div>
+      <div class="corestats-field"><label for="corestatsSetCount">Total sets on map</label><input id="corestatsSetCount" type="number" min="1" max="100000" placeholder="e.g. 148"></div>
+      <div class="corestats-field"><label for="corestatsBanSetCount">Sets with bans</label><input id="corestatsBanSetCount" type="number" min="0" max="100000" placeholder="e.g. 55"></div>
+      <div class="corestats-field"><label for="corestatsWindowDays">Time window</label><select id="corestatsWindowDays"><option value="14">Last 14 days</option><option value="30" selected>Last 30 days</option><option value="60">Last 60 days</option><option value="90">Last 90 days</option></select></div>
+      <div class="corestats-field"><label for="corestatsTiers">Pro tiers included</label><input id="corestatsTiers" type="text" value="S,A" placeholder="e.g. S,A"></div>
+      <div class="corestats-field"><label for="corestatsAsOf">Snapshot date</label><input id="corestatsAsOf" type="date" value="2026-11-29"></div>
+    </div>
+    <div class="corestats-field"><label for="corestatsPaste">Paste the Corestats table (Brawler, Sets, Pick %, Ban %, Presence, Win %, W–L)</label><textarea id="corestatsPaste" class="corestats-paste" spellcheck="false" placeholder="Copy the visible rows from the Corestats Pro Scrim Meta table and paste them here. Tab-separated rows work best.
+Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
+    <div class="corestats-actions"><button class="btn primary" id="importCorestats">Import Pro snapshot</button><button class="btn" id="clearCorestats">Clear imported Pro data</button><a class="btn ghost" id="corestatsOpenMap" href="https://corestats.pro/scrims/meta?days=30" target="_blank" rel="noreferrer">Open Corestats map data ↗</a></div>
+    <div id="corestatsStatus" class="collector-status">No Corestats Pro snapshots found in the local BRAWL IQ data folder. Import a map table to activate map-specific Pro evidence.</div>
+    <div class="corestats-foot">Important: Corestats' Terms prohibit automated queries, scraping, and crawling without express written permission. BRAWL IQ does not fetch or scrape Corestats. This is a user-initiated paste/import tool; only import data you are permitted to reuse. For a shared/public BRAWL IQ service or redistribution, ask Corestats for an API key/permission first. Aggregate pick/ban tables show meta, not which Brawler directly counters another. Direct counter claims still require actual lineup-and-result evidence. <a href="https://corestats.pro/methodology" target="_blank" rel="noreferrer">Corestats methodology ↗</a> · <a href="https://corestats.pro/tos" target="_blank" rel="noreferrer">Terms of Service ↗</a></div>
+    <div class="corestats-metrics" id="corestatsMetrics"></div>
+  </div>
+
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">1. Supercell API connection</div><div class="panel-kicker">The API key stays on the server and is never sent to visitors' browsers.</div></div><span class="tag" id="keyBadge">NOT CONNECTED</span></div>
+    <div class="panel-head"><div><div class="panel-title">3. Supercell API connection</div><div class="panel-kicker">The API key stays on the server and is never sent to visitors' browsers.</div></div><span class="tag" id="keyBadge">NOT CONNECTED</span></div>
     <div class="collector-input-row" id="apiKeySetup"><input id="apiKeyInput" type="password" autocomplete="new-password" placeholder="Paste your Supercell API key here"><button class="btn primary" id="saveApiKey">Verify and save key</button><a class="btn ghost" href="https://developer.brawlstars.com/" target="_blank" rel="noreferrer">Get API key ↗</a></div>
     <div class="collector-note" id="apiKeyNote">On the hosted website, the site owner configures the key privately in hosting settings. Do not send your key to anyone or paste it into the website's source code.</div>
     <div id="keyMessage" class="collector-status">The collector backend has not been checked yet.</div>
@@ -325,12 +397,12 @@
 
   <div class="collector-top">
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">2. Ranked-only match collection</div><div class="panel-kicker">Player rankings only provide starter tags; only Ranked battle-log entries enter the dataset.</div></div><span class="tag">SELF-EXPANDING</span></div>
+      <div class="panel-head"><div><div class="panel-title">4. Ranked-only match collection</div><div class="panel-kicker">Player rankings only provide starter tags; only Ranked battle-log entries enter the dataset.</div></div><span class="tag">SELF-EXPANDING</span></div>
       <div class="collector-note">You do not need to enter player tags. The public player rankings are used only to find initial accounts to inspect. For each account, BRAWL IQ accepts a battle-log entry only when its battle type explicitly contains “Ranked” and it contains two complete teams of three. Trophy / ladder matches and all other battle types are discarded before they can be saved or used to discover more players. The same Ranked match is counted once even when it appears in several players' logs.</div>
       <div class="collector-kpis"><div class="collector-kpi"><b id="collectorPlayers">0</b><span>Players discovered</span></div><div class="collector-kpi"><b id="collectorMatches">0</b><span>Ranked matches</span></div><div class="collector-kpi"><b id="collectorQueued">0</b><span>Players in queue</span></div><div class="collector-kpi"><b id="collectorLastSync">—</b><span>Last sync</span></div></div>
     </div>
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">3. Ranked crawl settings</div><div class="panel-kicker">Starts from public player leaderboards, verifies each profile’s current Ranked tier, then prioritizes Pro and Masters profiles. Mythic is the hard floor; this is not a Pro/Masters-only feed.</div></div><span class="tag green">AUTO CRAWL</span></div>
+      <div class="panel-head"><div><div class="panel-title">5. Ranked crawl settings</div><div class="panel-kicker">Starts from public player leaderboards, verifies each profile’s current Ranked tier, then prioritizes Pro and Masters profiles. Mythic is the hard floor; this is not a Pro/Masters-only feed.</div></div><span class="tag green">AUTO CRAWL</span></div>
       <div class="collector-controls" id="seedRegionControls" style="flex-wrap:wrap">
         <label><input type="checkbox" data-seed-region="global" checked> Global</label>
         <label><input type="checkbox" data-seed-region="US" checked> United States</label>
@@ -348,7 +420,7 @@
   </div>
 
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">Discovered player network</div><div class="panel-kicker">Starter tags come from public player leaderboards. Only accounts with a current Mythic+ Ranked profile are eligible; higher current tiers are processed first.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
+    <div class="panel-head"><div><div class="panel-title">6. Discovered player network</div><div class="panel-kicker">Starter tags come from public player leaderboards. Only accounts with a current Mythic+ Ranked profile are eligible; higher current tiers are processed first.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
     <div id="trackedPlayers" class="tracked-list"><div class="empty-state">Connect your API key and start the crawler to discover players.</div></div>
   </div>
 
@@ -374,7 +446,7 @@
     'Heist': ['Bridge Too Far','Hot Potato','Kaboom Canyon','Safe Zone']
   };
   const RANKED_MAP_NAME_BY_KEY = new Map(Object.values(RANKED_MAP_POOL).flat().map(name=>[String(name).toLowerCase().replace(/[^a-z0-9]/g,''),name]));
-  const state = { brawlers:[], maps:[], modes:[], selectedMode:'', selectedMap:'', action:'ban', side:'blue', turn:'first', draftFormat:'snake', pickHistory:[], filterClass:'All', selectedBrawler:null, blue:[], red:[], bans:[], matches:[], apiMatches:[], apiTotalMatches:0, mapModeFilter:'All', accountMode:'competitive', accountTag:'', accountBrawlers:[] };
+  const state = { brawlers:[], maps:[], modes:[], selectedMode:'', selectedMap:'', action:'ban', side:'blue', turn:'first', draftFormat:'snake', pickHistory:[], filterClass:'All', selectedBrawler:null, blue:[], red:[], bans:[], matches:[], apiMatches:[], apiTotalMatches:0, mapModeFilter:'All', accountMode:'competitive', accountTag:'', accountBrawlers:[], draftRankings:[], showAllBrawlers:false, corestatsSnapshots:[] };
   const $ = id => document.getElementById(id);
   const versionBadge = $('updateVersionBadge'); if(versionBadge) versionBadge.textContent=(window.BRAWL_IQ_VERSION||'ALPHA').toUpperCase();
   const safe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -434,12 +506,191 @@
       }
     }
   };
+  // Map-specific Masters-to-Pro BrawlZone snapshot, checked 2026-11-29.
+  // Only the published top five on each active Ranked map are listed. Absence from this
+  // shortlist is UNKNOWN, not a negative win rate. Never let mode-wide outliers override it.
+  const MAP_COMPETITIVE_META = {
+    'doubleswoosh': [['bolt',60.2],['bibi',57.5],['shelly',54.8],['emz',54.8],['mrp',54.6]],
+    'gemfort': [['bolt',57.6],['tara',55.5],['elprimo',54.9],['meg',54.5],['janet',54.0]],
+    'hardrockmine': [['bolt',58.1],['sprout',56.9],['rt',55.7],['tara',55.5],['janet',55.0]],
+    'undermine': [['sam',62.6],['bea',57.7],['ollie',55.7],['bibi',55.6],['trunk',55.1]],
+    'centerstage': [['bibi',62.1],['darryl',57.9],['rosa',57.7],['elprimo',56.4],['willow',55.2]],
+    'pinballdreams': [['hank',59.4],['willow',55.8],['bibi',55.0],['ziggy',54.8],['frank',54.6]],
+    'sneakyfields': [['rosa',60.0],['meg',57.8],['nita',56.0],['elprimo',55.9],['buster',55.3]],
+    'tripledribble': [['bibi',57.4],['elprimo',57.2],['fang',56.5],['darryl',56.0],['sam',55.7]],
+    'bellesrock': [['lily',55.3],['rosa',55.1],['edgar',54.0],['sprout',54.0],['mrp',54.0]],
+    'flaringphoenix': [['edgar',59.6],['willow',58.6],['rosa',55.2],['darryl',54.5],['doug',53.8]],
+    'newhorizons': [['edgar',54.8],['juju',54.7],['meg',54.6],['bolt',54.0],['sprout',53.6]],
+    'outintheopen': [['meg',56.1],['alli',55.9],['sprout',54.1],['angelo',54.1],['surge',54.0]],
+    'dryseason': [['bolt',57.3],['vince',57.0],['surge',56.2],['ziggy',55.5],['mrp',54.4]],
+    'hideout': [['bolt',57.0],['hank',56.6],['vince',55.7],['8bit',54.8],['ollie',54.1]],
+    'layercake': [['bolt',59.8],['alli',55.5],['ash',54.5],['emz',54.4],['sprout',54.3]],
+    'shootingstar': [['bolt',54.9],['mrp',53.8],['najia',53.3],['sprout',53.2],['doug',53.1]],
+    'duelingbeetles': [['hank',59.3],['chuck',58.1],['amber',56.5],['lou',55.0],['bolt',54.9]],
+    'openbusiness': [['hank',62.6],['nita',60.9],['ziggy',58.0],['juju',58.0],['barley',57.9]],
+    'parallelplays': [['chuck',60.8],['trunk',57.6],['ziggy',56.6],['rt',56.4],['lou',55.6]],
+    'ringoffire': [['glowy',60.7],['chuck',59.7],['meg',59.4],['hank',58.2],['amber',57.6]],
+    'bridgetoofar': [['nori',59.7],['8bit',57.1],['bo',56.0],['alli',55.3],['angelo',55.2]],
+    'hotpotato': [['hank',60.7],['bolt',57.9],['nori',57.2],['bibi',57.0],['nita',56.3]],
+    'kaboomcanyon': [['nori',59.5],['tara',57.8],['bibi',57.8],['colette',55.0],['jessie',54.3]],
+    'safezone': [['nori',58.8],['chuck',56.4],['mrp',56.3],['bibi',56.2],['melodie',55.3]]
+  };
+  // Public map-page matchup observations (only rows shown by BrawlZone with >=40 battles).
+  // Direction is explicit: "loses" means the first Brawler struggled into the second.
+  // These are matchup signals, not 1v1 win rates or proof of a guaranteed counter.
+  const MAP_MATCHUP_HINTS = {
+    'doubleswoosh': [
+      ['bolt','loses','clancy',40],['nita','loses','tara',40],['ash','loses','elprimo',57],['carl','loses','stu',41],
+      ['vince','beats','tick',72],['mrp','beats','tick',45],['chester','beats','shade',40],['mandy','beats','rico',40]
+    ],
+    'openbusiness': [
+      ['mortis','loses','hank',94],['mortis','loses','draco',45],['griff','loses','larrylawrie',58],['chuck','loses','hank',43],
+      ['stu','beats','gigi',45],['gale','beats','mico',43],['griff','beats','buzz',40],['surge','beats','byron',40]
+    ]
+  };
+  function publicMapMatchup(candidateName,enemyName,mapName){
+    const rows=MAP_MATCHUP_HINTS[normalize(mapName)]||[];
+    const candidate=normalize(candidateName),enemy=normalize(enemyName);
+    const direct=rows.find(x=>x[0]===candidate&&x[2]===enemy);
+    const reverse=direct?null:rows.find(x=>x[0]===enemy&&x[2]===candidate);
+    const row=direct||reverse;
+    if(!row)return null;
+    const outcome=direct?row[1]:(row[1]==='loses'?'beats':'loses');
+    const confidence=clamp(1-Math.exp(-Number(row[3])/55),.25,.78);
+    const candidateDisplay=state.brawlers.find(b=>normalize(b.name)===candidate)?.name||candidateName;
+    const enemyDisplay=state.brawlers.find(b=>normalize(b.name)===enemy)?.name||enemyName;
+    return {candidate:candidateDisplay, outcome, enemy:enemyDisplay, games:Number(row[3]), confidence, signal:outcome==='beats'?.76:.24, reversed:!!reverse};
+  }
+  function fallbackCompetitiveMapFor(name,mapName){
+    const rows=MAP_COMPETITIVE_META[normalize(mapName)]||[];
+    const index=rows.findIndex(row=>row[0]===normalize(name));
+    if(index<0)return {hasData:false,rank:null,winRate:null,signal:.5};
+    const winRate=Number(rows[index][1]);
+    // Shrink the published map win rate slightly toward 50%; the source snapshot
+    // does not expose a full comparable sample count for every map row.
+    const signal=clamp(.5+(winRate-50)/30*0.82,.42,.88);
+    return {hasData:true,rank:index+1,winRate,signal};
+  }
   function competitiveMetaFor(name, modeName){
     const modeKey=normalize(modeName).replace(/[^a-z0-9]/g,'');
     const row=COMPETITIVE_META.modes[modeKey]?.[normalize(name)];
     if(!row)return {hasData:false,score:null,winRate:null,pickRate:null,signal:.5};
-    const score=Number(row[0]);
-    return {hasData:true,score,winRate:Number(row[1]),pickRate:Number(row[2]),signal:clamp(.5+(score-5)*.075,.2,.95)};
+    const score=Number(row[0]),winRate=Number(row[1]),pickRate=Number(row[2]);
+    const rawSignal=clamp(.5+(score-5)*.075,.2,.95);
+    // Low-pick-rate outliers have much less reliable mode-wide evidence.
+    const reliability=clamp(Math.sqrt(Math.max(0,pickRate)/5),.18,1);
+    const signal=.5+(rawSignal-.5)*reliability;
+    return {hasData:true,score,winRate,pickRate,rawSignal,reliability,signal};
+  }
+  async function saveCorestatsSnapshots(snapshots=state.corestatsSnapshots){const data=await collectorRequest('/corestats/snapshots',{method:'POST',body:JSON.stringify({snapshots:snapshots.slice(-100)})});return Array.isArray(data.snapshots)?data.snapshots:snapshots.slice(-100);}
+  function corestatsSnapshotFor(mapName,modeName){
+    const rows=(Array.isArray(state.corestatsSnapshots)?state.corestatsSnapshots:[]).filter(x=>normalize(x.map)===normalize(mapName)&&normalize(x.mode)===normalize(modeName));
+    rows.sort((a,b)=>String(b.asOf||'').localeCompare(String(a.asOf||''))||Number(a.windowDays||30)-Number(b.windowDays||30));
+    return rows[0]||null;
+  }
+  function corestatsRowMetrics(snapshot,row){
+    const wins=Number(row.wins||0),losses=Number(row.losses||0);
+    const resultCount=wins+losses;const played=Math.max(0,resultCount||Number(row.sets||0));
+    const reportedWinRate=row.winRate!==null&&row.winRate!==undefined&&Number.isFinite(Number(row.winRate))?Number(row.winRate):null;
+    const rawWr=reportedWinRate!==null?reportedWinRate:(resultCount?wins/resultCount*100:null);
+    // Beta(5,5) prior: low-count 100% rows cannot leap to the top after one result.
+    const winRate=resultCount?((wins+5)/(resultCount+10))*100:(reportedWinRate!==null&&played?((reportedWinRate*played+500)/(played+10)):50);
+    const pickRate=clamp(Number(row.pickRate)||0,0,100);
+    const metaScore=pickRate*winRate/24; // Corestats Meta Score formula, using a low-sample-smoothed WR.
+    return {...row,played,rawWinRate:rawWr,displayWinRate:rawWr,hasWinData:rawWr!==null,smoothedWinRate:winRate,metaScore};
+  }
+  function corestatsMapFor(name,mapName,modeName=state.selectedMode){
+    const snapshot=corestatsSnapshotFor(mapName,modeName);if(!snapshot)return null;
+    const row=snapshot.brawlers.find(x=>normalize(x.name)===normalize(name));if(!row)return {hasData:false,importedSnapshot:true,snapshot,signal:.5};
+    const all=snapshot.brawlers.map(x=>corestatsRowMetrics(snapshot,x)).sort((a,b)=>b.metaScore-a.metaScore||b.played-a.played);
+    const index=all.findIndex(x=>normalize(x.name)===normalize(name));const metric=all[index];
+    const percentile=all.length<=1?.5:1-index/(all.length-1);
+    const confidence=metric.played/(metric.played+10);
+    const ageDays=Math.max(0,(Date.now()-new Date(snapshot.asOf||Date.now()).getTime())/86400000);
+    const freshness=clamp(1-ageDays/45,.25,1);
+    const signal=clamp(.5+(percentile-.5)*.82*confidence*freshness,.18,.82);
+    const hasPickEvidence=metric.pickRate>0&&metric.played>0;
+    return {hasData:hasPickEvidence,hasBanData:metric.banRate>0,importedSnapshot:true,source:'Corestats Pro scrims',snapshot,rank:index+1,signal,confidence,freshness,ageDays:Math.round(ageDays),score:metric.metaScore,metaScore:metric.metaScore,winRate:metric.displayWinRate,hasWinData:metric.hasWinData,winRateDerived:row.winRate===null||row.winRate===undefined,smoothedWinRate:metric.smoothedWinRate,pickRate:metric.pickRate,banRate:clamp(Number(metric.banRate)||0,0,100),presenceRate:clamp(Number(metric.presenceRate)||0,0,100),sets:metric.sets,played:metric.played,totalSets:snapshot.totalSets,setsWithBans:snapshot.setsWithBans,windowDays:snapshot.windowDays,asOf:snapshot.asOf};
+  }
+  function proMapFor(name,mapName,modeName=state.selectedMode){
+    const imported=corestatsMapFor(name,mapName,modeName);
+    if(imported)return imported;
+    return fallbackCompetitiveMapFor(name,mapName);
+  }
+  function corestatsMapUrl(mapName,days=30){return 'https://corestats.pro/scrims/meta?days='+encodeURIComponent(days)+'&map='+encodeURIComponent(mapName||'');}
+  function setCorestatsStatus(message,kind=''){const el=$('corestatsStatus');if(!el)return;el.className='collector-status'+(kind?' '+kind:'');el.textContent=message;}
+  function refreshCorestatsSelectors(){
+    const modeSel=$('corestatsModeSelect'),mapSel=$('corestatsMapSelect');if(!modeSel||!mapSel)return;
+    const dateInput=$('corestatsAsOf');if(dateInput&&!dateInput.dataset.touched)dateInput.value=new Date().toISOString().slice(0,10);
+    const mode=modeSel.value&&RANKED_MODE_ORDER.includes(modeSel.value)?modeSel.value:(state.selectedMode||RANKED_MODE_ORDER[0]);
+    modeSel.innerHTML=RANKED_MODE_ORDER.map(x=>`<option value="${safe(x)}">${safe(x)}</option>`).join('');modeSel.value=mode;
+    const maps=state.maps.filter(x=>x.gameMode?.name===mode);
+    const previous=mapSel.value||state.maps.find(x=>String(x.id)===state.selectedMap)?.name||'';
+    mapSel.innerHTML=maps.map(x=>`<option value="${safe(x.name)}">${safe(x.name)}</option>`).join('');
+    if(maps.some(x=>x.name===previous))mapSel.value=previous;
+    updateCorestatsLink();renderCorestatsStatus();
+  }
+  function updateCorestatsLink(){const a=$('corestatsOpenMap');if(!a)return;const map=$('corestatsMapSelect')?.value||'';const days=$('corestatsWindowDays')?.value||30;a.href=corestatsMapUrl(map,days);}
+  function renderCorestatsStatus(){
+    const badge=$('corestatsBadge'),metrics=$('corestatsMetrics');if(!badge||!metrics)return;
+    const sourceNote=$('draftProSourceNote');if(sourceNote){const snap=corestatsSnapshotFor(state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'',state.selectedMode);sourceNote.textContent=snap?`Corestats Pro scrims · ${snap.windowDays}-day ${snap.tiers} tier sample · ${snap.asOf}. Refresh this import after new competitive data arrives.`:'Corestats Pro data not imported for this map yet; dated fallback evidence is used.';}
+    const maps=new Set(state.corestatsSnapshots.map(x=>normalize(x.map)+'|'+normalize(x.mode)));
+    const setTotal=state.corestatsSnapshots.reduce((n,x)=>n+Number(x.totalSets||0),0);
+    badge.textContent=state.corestatsSnapshots.length?`${maps.size} MAP SNAPSHOTS`:'NO PRO SNAPSHOTS';
+    badge.className='tag '+(state.corestatsSnapshots.length?'green':'yellow');
+    metrics.innerHTML=state.corestatsSnapshots.length?`<span>${state.corestatsSnapshots.length} imported snapshots</span><span>${maps.size} map/mode pairs</span><span>${setTotal.toLocaleString()} sets represented (snapshots may overlap)</span>`:'';
+    if(state.corestatsSnapshots.length&&$('corestatsStatus')?.textContent?.startsWith('No Corestats'))setCorestatsStatus(`Loaded ${state.corestatsSnapshots.length} local Corestats snapshots. Current-map recommendations will use the newest matching snapshot; other maps retain their existing evidence.`,'good');
+  }
+  function parseCorestatsTable(text){
+    const out=[],seen=new Set();
+    const lines=String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    for(const line of lines){
+      let cells;
+      if(line.includes('\t'))cells=line.split('\t');
+      else if(line.includes('|'))cells=line.split(/\s*\|\s*/);
+      else {
+        const m=line.match(/^(.+?)\s+(\d+)\s+([\d.]+%|—|-)\s+([\d.]+%|—|-)\s+([\d.]+%|—|-)\s+([\d.]+%|—|-)\s+(\d+\s*[–—-]\s*\d+)$/);
+        if(!m)continue;cells=[m[1],m[2],m[3],m[4],m[5],m[6],m[7]];
+      }
+      const rawName=String(cells[0]||'').trim();
+      if(/^brawler$/i.test(rawName)||/^brawler\s*$/i.test(rawName))continue;
+      const name=rawName.replace(/^Image\s*/i,'').replace(/^▧\s*/,'').replace(/^\d+\s+/,'').replace(/\s+Banned,?\s+not picked$/i,'').replace(/^[^A-Za-z0-9]+/,'').trim();
+      if(!name||/^(brawler|image)$/i.test(name))continue;
+      const rawSets=String(cells[1]||'').trim();const sets=rawSets==='—'||rawSets==='-'||!rawSets?0:Number(rawSets.replace(/[^\d.]/g,''));if(!Number.isFinite(sets)||sets<0)continue;
+      const pct=value=>{const v=String(value??'').trim().replace('%','');if(!v||v==='—'||v==='-')return null;const n=Number(v);return Number.isFinite(n)?clamp(n,0,100):null;};
+      const pickRate=pct(cells[2]),banRate=pct(cells[3]),presenceRate=pct(cells[4]),winRate=pct(cells[5]);
+      const wl=String(cells[6]||'').match(/(\d+)\s*[–—-]\s*(\d+)/);
+      let wins=wl?Number(wl[1]):null,losses=wl?Number(wl[2]):null;
+      if((wins===null||losses===null)&&winRate!==null&&sets>0){wins=sets*winRate/100;losses=sets-wins;}
+      if(sets<=0&&!(banRate>0))continue;
+      const key=normalize(name);if(!key||seen.has(key))continue;seen.add(key);
+      out.push({name,sets,pickRate:pickRate??0,banRate:banRate??0,presenceRate:presenceRate??(pickRate??0)+(banRate??0),winRate:winRate,wins:wins??0,losses:losses??0});
+    }
+    return out;
+  }
+  async function importCorestatsSnapshot(){
+    const map=$('corestatsMapSelect')?.value||'',mode=$('corestatsModeSelect')?.value||'',text=$('corestatsPaste')?.value||'';
+    const totalSets=Number($('corestatsSetCount')?.value),setsWithBans=Number($('corestatsBanSetCount')?.value||0),windowDays=Number($('corestatsWindowDays')?.value||30),asOf=$('corestatsAsOf')?.value||new Date().toISOString().slice(0,10);
+    if(!map||!mode||!totalSets||totalSets<1){setCorestatsStatus('Choose a map and enter its total set count from the Corestats page.','error');return;}
+    if(!text.trim()){setCorestatsStatus('Paste the visible Brawler statistics table first.','error');return;}
+    if(setsWithBans<0||setsWithBans>totalSets){setCorestatsStatus('Sets with bans must be between zero and the total set count.','error');return;}
+    const rows=parseCorestatsTable(text);
+    const rosterNames=new Set(state.brawlers.map(x=>normalize(x.name)));
+    const matched=rows.filter(x=>rosterNames.has(normalize(x.name)));
+    if(!matched.length){setCorestatsStatus('No recognizable Brawler rows found. Copy the table columns in this order: Brawler, Sets, Pick %, Ban %, Presence, Win %, W–L.','error');return;}
+    const snapshot={source:'Corestats Pro Scrim Meta',map,mode,totalSets,setsWithBans,windowDays,tiers:($('corestatsTiers')?.value||'S,A').trim(),asOf,brawlers:matched};
+    const nextSnapshots=state.corestatsSnapshots.filter(x=>!(normalize(x.map)===normalize(map)&&normalize(x.mode)===normalize(mode)&&Number(x.windowDays)===windowDays));
+    nextSnapshots.push(snapshot);
+    try{state.corestatsSnapshots=await saveCorestatsSnapshots(nextSnapshots);}catch(err){setCorestatsStatus(`Could not save the Corestats snapshot to your local BRAWL IQ data folder: ${err.message}`,'error');return;}
+    const skipped=rows.length-matched.length;
+    setCorestatsStatus(`Imported ${matched.length} Brawlers for ${map} · ${mode} · ${totalSets} sets · ${setsWithBans} sets with bans · last ${windowDays} days. ${skipped?`${skipped} unrecognized row(s) skipped. `:''}Saved locally on this computer and applied to map-specific Pro pick/ban ranking.`,'good');
+    $('corestatsPaste').value='';renderCorestatsStatus();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();
+  }
+  async function clearCorestatsSnapshots(){
+    if(!state.corestatsSnapshots.length){setCorestatsStatus('There are no imported Corestats Pro snapshots to clear.');return;}
+    if(!confirm('Clear all imported Corestats Pro snapshots saved on this computer?'))return;
+    try{await collectorRequest('/corestats/snapshots',{method:'DELETE'});}catch(err){setCorestatsStatus(`Could not clear the saved Pro snapshots: ${err.message}`,'error');return;}
+    state.corestatsSnapshots=[];setCorestatsStatus('All imported Corestats Pro snapshots have been cleared from this computer.');renderCorestatsStatus();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();
   }
   function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>t.classList.remove('show'),2400); }
   function setPage(page){ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`)); document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page)); if(page==='brawlers')renderRoster(); if(page==='maps')renderMaps(); if(page==='stats')renderDataStats(); if(page==='history')renderHistory(); if(page==='data')refreshCollector(true); }
@@ -544,7 +795,8 @@
   }
   async function loadGameData(){
     try{
-      const [br,mp,gm]=await Promise.all([fetch(`${API}/brawlers`).then(r=>{if(!r.ok)throw Error('Brawler feed unavailable');return r.json()}),fetch(`${API}/maps`).then(r=>{if(!r.ok)throw Error('Map feed unavailable');return r.json()}),fetch(`${API}/gamemodes`).then(r=>{if(!r.ok)throw Error('Mode feed unavailable');return r.json()})]);
+      const [br,mp,gm,corestats]=await Promise.all([fetch(`${API}/brawlers`).then(r=>{if(!r.ok)throw Error('Brawler feed unavailable');return r.json()}),fetch(`${API}/maps`).then(r=>{if(!r.ok)throw Error('Map feed unavailable');return r.json()}),fetch(`${API}/gamemodes`).then(r=>{if(!r.ok)throw Error('Mode feed unavailable');return r.json()}),collectorRequest('/corestats/snapshots').catch(()=>({snapshots:[]}))]);
+      state.corestatsSnapshots=Array.isArray(corestats.snapshots)?corestats.snapshots.filter(x=>x&&Array.isArray(x.brawlers)).slice(-100):[];
       state.brawlers=(br.list||[]).filter(b=>b.released!==false).sort((a,b)=>a.name.localeCompare(b.name));
       const modeFeed=Array.isArray(gm.list)?gm.list:[];
       state.modes=RANKED_MODE_ORDER.map(name=>modeFeed.find(m=>normalize(m.name)===normalize(name))||{id:'ranked-'+normalize(name),name});
@@ -572,6 +824,7 @@
     refreshStatsMapFilter();
     if($('historyModeFilter'))$('historyModeFilter').innerHTML='<option value="all">All Ranked modes</option>'+filterModes.map(m=>`<option value="${safe(m)}">${safe(m)}</option>`).join('');
     refreshHistoryMapFilter();
+    refreshCorestatsSelectors();
   }
   function refreshHistoryMapFilter(){
     const mode=$('historyModeFilter')?.value||'all';const maps=state.maps.filter(m=>mode==='all'||m.gameMode?.name===mode);const previous=$('historyMapFilter')?.value||'all';
@@ -591,8 +844,8 @@
     state.selectedMap=String(opts[0]?.id||''); $('mapSelect').value=state.selectedMap;
     renderRecommendations();
   }
-  $('modeSelect').addEventListener('change',e=>{state.selectedMode=e.target.value;updateMapsForMode();$('statMode').textContent=(state.modes.find(m=>m.name===state.selectedMode)?.name||'MANUAL').toUpperCase();renderBrawlerPicker();renderBanRecommendations();renderMaps();});
-  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
+  $('modeSelect').addEventListener('change',e=>{state.selectedMode=e.target.value;updateMapsForMode();$('statMode').textContent=(state.modes.find(m=>m.name===state.selectedMode)?.name||'MANUAL').toUpperCase();refreshCorestatsSelectors();renderBrawlerPicker();renderBanRecommendations();renderMaps();});
+  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderBrawlerPicker();renderRecommendations();renderBanRecommendations();updateCorestatsLink();});
   $('turnSelect').addEventListener('change',e=>{
     if(state.pickHistory.length&&!confirm('Changing first-pick side will reset the current picks. Keep the bans and change the pick order?')){e.target.value=state.turn;return;}
     state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();
@@ -602,6 +855,13 @@
   $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
   $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
   $('pickerSort').addEventListener('change',renderBrawlerPicker);
+  $('pickerMore').addEventListener('click',e=>{if(e.target.closest('[data-show-all-brawlers]')){state.showAllBrawlers=true;renderBrawlerPicker();}});
+  $('corestatsAsOf').addEventListener('change',e=>{e.target.dataset.touched='1';});
+  $('corestatsModeSelect').addEventListener('change',()=>refreshCorestatsSelectors());
+  $('corestatsMapSelect').addEventListener('change',updateCorestatsLink);
+  $('corestatsWindowDays').addEventListener('change',updateCorestatsLink);
+  $('importCorestats').addEventListener('click',importCorestatsSnapshot);
+  $('clearCorestats').addEventListener('click',clearCorestatsSnapshots);
   function isBanned(id){return state.bans.some(x=>String(x.id)===String(id));}
   function isUnavailable(b){return isBanned(b.id)||state.blue.includes(b.id)||state.red.includes(b.id);}
   function pickSequence(){
@@ -625,14 +885,31 @@
     state.red=state.pickHistory.filter(x=>x.side==='red').map(x=>x.id);
   }
   function renderBrawlerPicker(){
-    const q=normalize($('brawlerSearch').value);const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';const mode=state.selectedMode||'';
+    const search=$('brawlerSearch');if(!search)return;
+    const q=normalize(search.value);const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';const mode=state.selectedMode||'';
     const metaRows=mapBrawlerStats(prepareEvidenceRecords(),map,mode);const metaByName=new Map(metaRows.map(x=>[normalize(x.name),x]));
-    let list=state.brawlers.filter(b=>(!q||normalize(b.name).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase())));
-    const sort=$('pickerSort')?.value||'mapPopularity';
-    if(sort==='mapPopularity')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
+    const nextSide=recommendationSide()||'blue';
+    const accountRestricted=state.action==='pick'&&state.accountMode==='account'&&nextSide==='blue';
+    const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
+    let list=state.brawlers.filter(b=>!isUnavailable(b)&&(!q||normalize(b.name).includes(q)||normalize(className(b)).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase()))&&(!accountRestricted||ownedP11.has(normalize(b.name))));
+    const rankByName=new Map((state.draftRankings||[]).map(x=>[normalize(x.b.name),x]));
+    const sort=$('pickerSort')?.value||'bestForDraft';
+    if(sort==='bestForDraft')list.sort((a,b)=>(rankByName.get(normalize(b.name))?.score??-1)-(rankByName.get(normalize(a.name))?.score??-1)||a.name.localeCompare(b.name));
+    else if(sort==='mapMeta')list.sort((a,b)=>{const aa=proMapFor(a.name,map),bb=proMapFor(b.name,map);return (aa.hasData?aa.rank:99)-(bb.hasData?bb.rank:99)||a.name.localeCompare(b.name);});
+    else if(sort==='mapPopularity')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
     else if(sort==='mapWinRate')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.rate||.5)-(metaByName.get(normalize(a.name))?.rate||.5)||(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
     else list.sort((a,b)=>a.name.localeCompare(b.name));
-    $('brawlerGrid').innerHTML=list.map(b=>{const disabled=isUnavailable(b);const banned=isBanned(b.id);const row=metaByName.get(normalize(b.name));const usage=row?`${row.games} appearances · ${(row.rate*100).toFixed(0)}% WR`:'No map sample yet';const support=row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% sample support`:'';return `<button class="brawler-tile" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small><small class="tile-meta">${safe(usage)}</small>${support?`<small class="tile-sample">${safe(support)}</small>`:''}${banned?'<i class="mini-mark">BAN</i>':''}</button>`}).join('')||'<div class="empty-state" style="grid-column:1/-1">No Brawlers match this search.</div>';
+    const qualified=list.filter(b=>{const r=rankByName.get(normalize(b.name));return !!r&&(r.mapMeta.hasData||r.conf>=3||r.publicMatchups?.length||r.futureCounter?.games>=40);});
+    const defaultList=sort==='bestForDraft'?qualified:list;
+    const maxInitial=8;const expand=!!q||state.showAllBrawlers;const displayList=expand?list:defaultList;const shown=expand?displayList:displayList.slice(0,maxInitial);
+    $('brawlerGrid').innerHTML=shown.map(b=>{
+      const disabled=isUnavailable(b);const banned=isBanned(b.id);const row=metaByName.get(normalize(b.name));const rank=rankByName.get(normalize(b.name));const mapMeta=proMapFor(b.name,map);
+      const usage=row?`${row.games} local appearances · ${(row.rate*100).toFixed(0)}% WR`:'No local map sample';
+      const scoreText=rank?`DRAFT FIT ${rank.score}`:mapMeta.hasData?`MAP #${mapMeta.rank} · ${mapMeta.winRate.toFixed(1)}%`:'No map shortlist result';
+      const evidence=row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% local support`:mapMeta.source==='Corestats Pro scrims'?`Corestats ${mapMeta.windowDays}-day pro snapshot · ${mapMeta.asOf} · ${mapMeta.played} picks`:mapMeta.hasData?'Dated Masters–Pro map snapshot':'';
+      return `<button class="brawler-tile ${rank&&rank.rank<=3?'top-ranked':''}" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small><small class="tile-meta">${safe(scoreText)}</small><small class="tile-sample">${safe(usage)}${evidence?' · '+safe(evidence):''}</small>${rank&&rank.rank<=3?`<i class="mini-mark rank-mark">#${rank.rank}</i>`:''}${banned?'<i class="mini-mark">BAN</i>':''}</button>`;
+    }).join('')||`<div class="empty-state" style="grid-column:1/-1">${accountRestricted&&!state.accountBrawlers.length?'Load your player tag to filter to Power 11 Brawlers.':'No available Brawlers match this search.'}</div>`;
+    $('pickerMore').innerHTML=!q&&!state.showAllBrawlers&&list.length>shown.length?`<button type="button" class="btn ghost small" data-show-all-brawlers>Show all ${list.length} available Brawlers</button>`:(!q&&state.showAllBrawlers?`<span class="panel-kicker">Showing all ${list.length} available Brawlers, ranked by ${sort==='bestForDraft'?'draft fit':sort==='mapMeta'?'Masters–Pro map results':sort}.</span>`:'');
   }
   $('brawlerGrid').addEventListener('click',e=>{const tile=e.target.closest('.brawler-tile');if(!tile||tile.disabled)return;const b=state.brawlers.find(x=>String(x.id)===tile.dataset.id);if(b)addToDraft(b);});
   function addToDraft(b){
@@ -798,35 +1075,41 @@
   }
   function futureCounterExposure(candidate,records,mapName,modeName){
     const possibleReplies=state.brawlers.filter(x=>String(x.id)!==String(candidate.id)&&!isUnavailable(x))
-      .map(x=>({b:x,meta:competitiveMetaFor(x.name,modeName)}))
-      .filter(x=>x.meta.hasData)
-      .sort((a,b)=>b.meta.score-a.meta.score)
-      .slice(0,10);
+      .map(x=>({b:x,meta:competitiveMetaFor(x.name,modeName),mapMeta:proMapFor(x.name,mapName),published:publicMapMatchup(candidate.name,x.name,mapName)}))
+      .filter(x=>x.mapMeta.hasData||(!x.mapMeta.importedSnapshot&&x.meta.signal>=.57)||x.published)
+      .sort((a,b)=>(b.published?.confidence||0)-(a.published?.confidence||0)||((b.mapMeta.hasData?b.mapMeta.signal:b.mapMeta.importedSnapshot?.5:.5+(b.meta.signal-.5)*.16)-(a.mapMeta.hasData?a.mapMeta.signal:a.mapMeta.importedSnapshot?.5:.5+(a.meta.signal-.5)*.16)))
+      .slice(0,12);
     let worst=null;
     for(const reply of possibleReplies){
       const baseline=candidateBaseline(candidate.name,records,mapName,modeName,reply.b.name);
       const evidence=pairEvidence(candidate.name,reply.b.name,records,mapName,modeName,baseline);
-      if(evidence.total<3||evidence.confidence<.18||evidence.fit>=.5)continue;
-      const threatStrength=clamp(reply.meta.signal,.45,.95);
-      const risk=clamp((.5-evidence.fit)*2*evidence.confidence*threatStrength,0,1);
-      if(!worst||risk>worst.risk)worst={name:reply.b.name,fit:evidence.fit,estimate:evidence.estimate,games:evidence.total,confidence:evidence.confidence,risk,metaScore:reply.meta.score};
+      const publicRisk=reply.published?.outcome==='loses' ? (.5-reply.published.signal)*2*reply.published.confidence : 0;
+      const localRisk=evidence.total>=3&&evidence.confidence>=.18&&evidence.fit<.5 ? (.5-evidence.fit)*2*evidence.confidence : 0;
+      const threatStrength=clamp(reply.mapMeta.hasData?reply.mapMeta.signal:(reply.mapMeta.importedSnapshot?.5:reply.meta.signal),.45,.9);
+      const risk=clamp(Math.max(publicRisk,localRisk)*threatStrength,0,1);
+      if(risk<=0)continue;
+      if(!worst||risk>worst.risk)worst={name:reply.b.name,fit:evidence.fit,estimate:evidence.estimate,games:Math.max(evidence.total,reply.published?.games||0),confidence:Math.max(evidence.confidence,reply.published?.confidence||0),risk,mapRank:reply.mapMeta.rank||null,source:reply.published?'published map matchup':'local matchup'};
     }
     return worst||{name:'',risk:0,games:0,confidence:0};
   }
-  function recommendationScore(b,records){
+  function recommendationScore(b,records,sideOverride=null,options={}){
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'';
-    const currentTeam=recommendationSide()||'blue';
+    const currentTeam=sideOverride||recommendationSide()||'blue';
     const opposingTeam=currentTeam==='blue'?'red':'blue';
     const allies=state[currentTeam];
     const enemies=state[opposingTeam];
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
     const meta=competitiveMetaFor(b.name,mode);
+    const mapMeta=proMapFor(b.name,map);
     const stats=empiricalStats(b,enemies,map,mode,allies,records);
 
-    // The competitive mode prior comes from a large, recent Masters-to-Pro sample.
-    // Exact-map local evidence only moves that prior in proportion to its sample support.
-    const mapConfidence=Math.min(.55,stats.mapConfidence||0);
-    const mapSignal=meta.signal*(1-mapConfidence)+stats.mapRate*mapConfidence;
+    // Exact-map public Masters–Pro results are the starting point. When a Brawler
+    // is absent from the map's published top five, that is treated as unknown;
+    // a mode-wide rating is only a small fallback, never an automatic map endorsement.
+    const mapAnchor=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.16:.5));
+    const modeSignal=mapMeta.importedSnapshot?.5:meta.signal;
+    const localMapConfidence=Math.min(.55,stats.mapConfidence||0);
+    const mapSignal=mapAnchor*(1-localMapConfidence)+stats.mapRate*localMapConfidence;
 
     const synergyDecisive=stats.synergyEffectiveWins+stats.synergyEffectiveLosses;
     const synergyRate=synergyDecisive?(stats.synergyEffectiveWins+3)/(synergyDecisive+6):.5;
@@ -835,26 +1118,34 @@
     const trioSignal=stats.trio.rate*stats.trio.confidence+.5*(1-stats.trio.confidence);
     const synergySignal=stats.trio.games>=3?.65*pairSynergy+.35*trioSignal:pairSynergy;
 
-    const supportedMatchups=stats.enemyMatchups.filter(x=>x.total>0);
-    const counterWeight=supportedMatchups.reduce((sum,x)=>sum+x.confidence,0);
-    const counterFit=counterWeight?supportedMatchups.reduce((sum,x)=>sum+x.combinedFit*x.confidence,0)/counterWeight:.5;
-    const counterConfidence=enemies.length?counterWeight/enemies.length:0;
+    const supportedMatchups=stats.enemyMatchups.filter(x=>x.total>0).map(x=>({signal:x.combinedFit,weight:x.confidence}));
+    const publicMatchups=enemies.map(enemyId=>{
+      const enemy=state.brawlers.find(x=>String(x.id)===String(enemyId));
+      return enemy?publicMapMatchup(b.name,enemy.name,map):null;
+    }).filter(Boolean);
+    const counterRows=[...supportedMatchups,...publicMatchups.map(x=>({signal:x.signal,weight:x.confidence}))];
+    const counterWeight=counterRows.reduce((sum,x)=>sum+x.weight,0);
+    const counterFit=counterWeight?counterRows.reduce((sum,x)=>sum+x.signal*x.weight,0)/counterWeight:.5;
+    const counterConfidence=enemies.length?Math.min(1,counterWeight/enemies.length):0;
 
     const pickNumber=state.pickHistory.length+1;
-    let weights={meta:.49,map:.25,synergy:.13,counter:enemies.length?.13:0};
-    if(pickNumber===1)weights={meta:.62,map:.28,synergy:.10,counter:0};
-    else if(pickNumber>=5)weights={meta:.31,map:.18,synergy:.19,counter:enemies.length?.32:0};
-    else if(!enemies.length)weights={meta:.58,map:.27,synergy:.15,counter:0};
+    // Map and team context dominate. Mode meta is deliberately a tie-breaker.
+    let weights={map:.44,meta:.05,synergy:.18,counter:enemies.length?.33:0};
+    if(pickNumber===1)weights={map:.64,meta:.10,synergy:.26,counter:0};
+    else if(pickNumber>=5)weights={map:.38,meta:.04,synergy:.16,counter:enemies.length?.42:0};
+    else if(!enemies.length)weights={map:.72,meta:.10,synergy:.18,counter:0};
     const activeTotal=Object.values(weights).reduce((a,x)=>a+x,0)||1;
-    const base=(meta.signal*weights.meta+mapSignal*weights.map+synergySignal*weights.synergy+counterFit*weights.counter)/activeTotal;
+    const base=(mapSignal*weights.map+modeSignal*weights.meta+synergySignal*weights.synergy+counterFit*weights.counter)/activeTotal;
 
-    // Only penalize a future reply when local head-to-head evidence exists; otherwise it is unknown.
-    const future=futureCounterExposure(b,records,map,mode);
-    const futurePenalty=Math.min(7,future.risk*12);
+    // Penalize only a counter that is both competitive on this map/mode and
+    // supported by observed head-to-head evidence in our local collection.
+    const future=options.skipFuture?{name:'',risk:0,games:0,confidence:0}:futureCounterExposure(b,records,map,mode);
+    const futurePenalty=Math.min(8,future.risk*18);
     const score=Math.max(0,Math.min(100,Math.round(base*100-futurePenalty)));
-    const evidence=[stats.mapGames?`${stats.mapGames} map games`:null,stats.counterGames?`${stats.counterGames} enemy-pair games`:null,stats.synergyGames?`${stats.synergyGames} ally-pair games`:null,stats.trio.games?`${stats.trio.games} exact trio games`:null].filter(Boolean).join(' · ')||'No local match evidence for this candidate';
+    const mapMetaEvidence=mapMeta.hasData?(mapMeta.source==='Corestats Pro scrims'?`Corestats Pro #${mapMeta.rank} · ${mapMeta.pickRate.toFixed(1)}% pick · ${mapMeta.banRate.toFixed(1)}% ban · ${mapMeta.presenceRate.toFixed(1)}% presence · ${mapMeta.hasWinData===false||mapMeta.winRate===null?'WR n/a':mapMeta.winRate.toFixed(1)+'% WR'} · ${mapMeta.played} picks`:`Masters–Pro map #${mapMeta.rank} · ${mapMeta.winRate.toFixed(1)}% WR`):(mapMeta.importedSnapshot?'Not recorded in imported Corestats map sample':'No published Masters–Pro map top-five result');
+    const evidence=[mapMetaEvidence,stats.mapGames?`${stats.mapGames} local map games`:null,stats.counterGames?`${stats.counterGames} enemy-pair games`:null,stats.synergyGames?`${stats.synergyGames} ally-pair games`:null,stats.trio.games?`${stats.trio.games} exact trio games`:null].filter(Boolean).join(' · ');
     const conf=stats.mapGames+stats.counterGames+stats.synergyGames+stats.trio.games;
-    return {score,meta,metaSignal:Math.round(meta.signal*100),mapSignal:Math.round(mapSignal*100),synergySignal:Math.round(synergySignal*100),counter:Math.round(counterFit*100),counterConfidence,futureCounter:future,futurePenalty:Math.round(futurePenalty*10)/10,stats,evidence,conf,pickNumber,currentTeam,weights};
+    return {score,meta,mapMeta,metaSignal:Math.round(modeSignal*100),mapSignal:Math.round(mapSignal*100),synergySignal:Math.round(synergySignal*100),counter:Math.round(counterFit*100),counterConfidence,publicMatchups,futureCounter:future,futurePenalty:Math.round(futurePenalty*10)/10,stats,evidence,conf,pickNumber,currentTeam,weights};
   }
   function mapBrawlerStats(records,mapName,modeName){
     const mapRecords=records.filter(m=>(!mapName||matchMapKey(m)===normalize(mapName))&&(!modeName||matchModeKey(m)===normalize(modeName)));
@@ -887,40 +1178,46 @@
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
     const firstPickPool=firstPick&&state.accountMode==='account'&&ownedP11.size?available.filter(b=>ownedP11.has(normalize(b.name))):available;
     const firstPickTarget=firstPickPool.map(b=>{
-      const meta=competitiveMetaFor(b.name,mode),row=mapByName.get(normalize(b.name));
+      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),row=mapByName.get(normalize(b.name));
+      const mapAnchor=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.16:.5));
       const localConfidence=Math.min(.55,row?.confidence||0);
-      const mapFit=meta.signal*(1-localConfidence)+(row?.rate??meta.signal)*localConfidence;
-      return {b,meta,mapFit,score:meta.signal*.72+mapFit*.28};
+      const mapFit=mapAnchor*(1-localConfidence)+(row?.rate??.5)*localConfidence;
+      return {b,meta,mapMeta,mapFit,score:mapMeta.importedSnapshot?mapFit:mapFit*.88+meta.signal*.12};
     }).sort((a,b)=>b.score-a.score)[0];
     const rows=available.map(b=>{
-      const meta=competitiveMetaFor(b.name,mode),mapRow=mapByName.get(normalize(b.name));
+      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),mapRow=mapByName.get(normalize(b.name));
+      const mapAnchor=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.16:.5));
       const localConfidence=Math.min(.55,mapRow?.confidence||0);
-      const mapFit=meta.signal*(1-localConfidence)+(mapRow?.rate??meta.signal)*localConfidence;
-      let counter=null,counterDanger=0;
+      const mapFit=mapAnchor*(1-localConfidence)+(mapRow?.rate??.5)*localConfidence;
+      let counter=null,counterDanger=0,publicCounter=null;
       if(firstPick&&firstPickTarget&&normalize(b.name)!==normalize(firstPickTarget.b.name)){
         const baseline=candidateBaseline(firstPickTarget.b.name,records,map,mode,b.name);
         counter=pairEvidence(firstPickTarget.b.name,b.name,records,map,mode,baseline);
         if(counter.total>=3&&counter.confidence>=.18&&counter.fit<.5)counterDanger=clamp((.5-counter.fit)*2*counter.confidence,0,1);
+        publicCounter=publicMapMatchup(firstPickTarget.b.name,b.name,map);
+        if(publicCounter?.outcome==='loses')counterDanger=Math.max(counterDanger,publicCounter.confidence);
       }
-      const threat=meta.signal*.68+mapFit*.32;
-      const score=firstPick?threat*.58+counterDanger*.42:threat;
-      return {b,meta,mapRow,mapFit,counter,counterDanger,score};
+      const proBanSignal=mapMeta.source==='Corestats Pro scrims'?mapMeta.banRate/100:0;
+      const proThreat=mapMeta.source==='Corestats Pro scrims'?.78*mapFit+.22*proBanSignal:mapMeta.importedSnapshot?mapFit:mapFit*.88+meta.signal*.12;
+      const score=firstPick?proThreat*.55+counterDanger*.45:proThreat;
+      return {b,meta,mapMeta,mapRow,mapFit,counter,counterDanger,publicCounter,score};
     }).sort((a,b)=>b.score-a.score).slice(0,8);
     const targetLabel=firstPickTarget?`Protect the planned first pick: <b>${safe(firstPickTarget.b.name)}</b>.`:'No first-pick target is available.';
     const strategy=firstPick
-      ?`${targetLabel} Counters are prioritized only when BRAWL IQ has actual head-to-head evidence; otherwise the list falls back to strong competitive threats.`
-      :'Second pick: deny the strongest remaining Masters-to-Pro threats the opponent is most likely to secure first.';
-    const base=`<div class="enemy-report-head">Ban strategy · ${firstPick?'PROTECT FIRST PICK':'DENY THEIR FIRST PICK'}</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${strategy} Ban records are not published by the public Supercell API, so these are strategic threat recommendations, not observed ban rates. Masters-to-Pro mode prior: 7-day sample updated ${COMPETITIVE_META.updated}.</div>`;
+      ?`${targetLabel} Direct counters are prioritized only when match-level evidence supports them; Corestats ban frequency is shown separately as a pro threat signal.`
+      :'Second pick: deny the strongest remaining map-specific Pro threats, using recorded Corestats ban and pick rates when available.';
+    const proSnapshot=corestatsSnapshotFor(map,mode);const base=`<div class="enemy-report-head">Ban strategy · ${firstPick?'PROTECT FIRST PICK':'DENY THEIR FIRST PICK'}</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${strategy} ${proSnapshot?`Corestats pro ban rates use ${proSnapshot.setsWithBans} sets with recorded bans, last ${proSnapshot.windowDays} days (snapshot ${proSnapshot.asOf}).`:'No imported Pro ban snapshot for this map; bans use available map and matchup evidence.'}</div>`;
     if(!rows.length){el.innerHTML=base+'<div class="empty-state">No available Brawlers remain.</div>';return;}
     const remaining=state.bans.filter(x=>x.side===state.side).length>=3;
     el.innerHTML=base+rows.map((x,i)=>{
       const sample=x.mapRow?`${x.mapRow.games} local map matches`:'No local map sample';
-      let reason='High Masters-to-Pro threat';
-      if(firstPick&&x.counter&&x.counter.total>=3&&x.counterDanger>0)reason=`Observed counter to ${firstPickTarget.b.name} · ${x.counter.total} records`;
+      let reason=x.mapMeta.source==='Corestats Pro scrims'?`Corestats Pro ban ${x.mapMeta.banRate.toFixed(1)}% · pick ${x.mapMeta.pickRate.toFixed(1)}%`:x.mapMeta.importedSnapshot?'Not recorded in imported Corestats map sample':'High Masters-to-Pro map threat';
+      if(firstPick&&x.publicCounter?.outcome==='loses')reason=`Published map counter to ${firstPickTarget.b.name} · ${x.publicCounter.games} battles`;
+      else if(firstPick&&x.counter&&x.counter.total>=3&&x.counterDanger>0)reason=`Observed counter to ${firstPickTarget.b.name} · ${x.counter.total} records`;
       else if(firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name))reason='Our planned first pick — do not ban';
-      else if(!firstPick)reason='Deny likely opponent first pick';
+      else if(!firstPick)reason=x.mapMeta.source==='Corestats Pro scrims'?`Pro ban ${x.mapMeta.banRate.toFixed(1)}% · pick ${x.mapMeta.pickRate.toFixed(1)}%`:x.mapMeta.importedSnapshot?'Not recorded in imported Corestats map sample — neutral':'Deny likely opponent first pick';
       const isTarget=firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name);
-      return `<div class="ban-rec"><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt=""><div><strong>${safe(x.b.name)} · ${Math.round(x.score*100)} priority</strong><small>${safe(reason)} · mode score ${x.meta.hasData?x.meta.score.toFixed(1)+'/10':'no mode sample'} · ${safe(sample)}</small></div><button class="btn small" data-ban-suggest="${safe(x.b.id)}" ${remaining||isTarget?'disabled':''}>${isTarget?'KEEP':'BAN'}</button></div>`;
+      return `<div class="ban-rec"><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt=""><div><strong>${safe(x.b.name)} · ${Math.round(x.score*100)} priority</strong><small>${safe(reason)} · ${x.mapMeta?.source==='Corestats Pro scrims'?`Corestats ${x.mapMeta.pickRate.toFixed(1)}% pick / ${x.mapMeta.banRate.toFixed(1)}% ban / ${x.mapMeta.presenceRate.toFixed(1)}% presence / ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.mapMeta?.hasData?`map top ${x.mapMeta.rank} (${x.mapMeta.winRate.toFixed(1)}%)`:'no published map result'} · ${safe(sample)}</small></div><button class="btn small" data-ban-suggest="${safe(x.b.id)}" ${remaining||isTarget?'disabled':''}>${isTarget?'KEEP':'BAN'}</button></div>`;
     }).join('');
   }
   function compositionWarnings(teamIds, enemyIds, modeName){
@@ -1021,7 +1318,7 @@
     const strengths=team.map(b=>{
       const meta=competitiveMetaFor(b.name,modeName),row=mapRows.get(normalize(b.name));
       const confidence=Math.min(.55,row?.confidence||0);mapGames+=row?.games||0;
-      const base=meta.hasData?meta.signal:.5;
+      const mapMeta=proMapFor(b.name,mapName,modeName);const base=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?meta.signal:.5));
       const local=row?.rate??base;
       return base*(1-confidence)+local*confidence;
     });
@@ -1094,7 +1391,7 @@
     const blueWarnings=compositionWarnings(state.blue,state.red,modeName),redWarnings=compositionWarnings(state.red,state.blue,modeName);
     if(blueWarnings.length)reasons.push(`Your team watch-out: ${blueWarnings[0]}`);
     if(redWarnings.length)reasons.push(`Enemy team watch-out: ${redWarnings[0]}`);
-    el.innerHTML=`<div class="edge-verdict"><b>${safe(verdict)}</b><div class="edge-sub">${complete?'Full 3v3 comparison':'Provisional comparison'} · ${safe(mapName)} · ${safe(modeName)}</div></div><div class="edge-bars"><div class="edge-row"><span class="edge-team">YOUR TEAM</span><div class="edge-track"><div class="edge-fill" style="width:${Math.round(blue.score)}%"></div></div><b class="edge-value">${Math.round(blue.score)}</b></div><div class="edge-row"><span class="edge-team">ENEMY TEAM</span><div class="edge-track"><div class="edge-fill red" style="width:${Math.round(red.score)}%"></div></div><b class="edge-value">${Math.round(red.score)}</b></div></div><div class="edge-reasons">${reasons.map(x=>`<div class="edge-reason">${safe(x)}</div>`).join('')}</div><div class="edge-note">Draft Fit Index uses 57% mode-meta/map baseline, 18% observed teammate synergy, and 25% observed matchup fit. Missing evidence is neutral. It is not a win probability; current local samples are small. Evidence observations across components (samples may overlap): ${confidenceGames}.</div>`;
+    el.innerHTML=`<div class="edge-verdict"><b>${safe(verdict)}</b><div class="edge-sub">${complete?'Full 3v3 comparison':'Provisional comparison'} · ${safe(mapName)} · ${safe(modeName)}</div></div><div class="edge-bars"><div class="edge-row"><span class="edge-team">YOUR TEAM</span><div class="edge-track"><div class="edge-fill" style="width:${Math.round(blue.score)}%"></div></div><b class="edge-value">${Math.round(blue.score)}</b></div><div class="edge-row"><span class="edge-team">ENEMY TEAM</span><div class="edge-track"><div class="edge-fill red" style="width:${Math.round(red.score)}%"></div></div><b class="edge-value">${Math.round(red.score)}</b></div></div><div class="edge-reasons">${reasons.map(x=>`<div class="edge-reason">${safe(x)}</div>`).join('')}</div><div class="edge-note">Draft Fit Index combines map-specific Pro evidence (Corestats snapshot when imported; otherwise the dated legacy map snapshot), local map results, teammate synergy, and supported enemy matchups. Corestats pick, ban, presence, and win rates are kept separate. Missing evidence is neutral. It is not a win probability. Evidence observations across components (samples may overlap): ${confidenceGames}.</div>`;
   }
   function teamComboGuidance(team,modeName){
     const classes=team.map(className),tips=[];
@@ -1159,16 +1456,49 @@
     renderTeamBuilds(mapName,modeName);
   }
 
+  function renderEnemyMatchupReport(records){
+    const el=$('enemyMatchupReport');if(!el)return;
+    const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
+    const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'';
+    if(state.red.length>=3){el.style.display='block';el.innerHTML='<div class="enemy-report-head">Enemy composition complete</div><div class="enemy-report-sub">All three enemy picks are already on the board.</div>';return;}
+    const available=state.brawlers.filter(b=>!isUnavailable(b));
+    // Use a cheap map/mode shortlist first, then evaluate those candidates as if
+    // they were picked by red. This avoids a second full-roster deep simulation.
+    const shortlist=available.map(b=>{
+      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map);
+      const directCounters=state.blue.map(id=>state.brawlers.find(x=>String(x.id)===String(id))).filter(Boolean)
+        .map(blueBrawler=>publicMapMatchup(b.name,blueBrawler.name,map)).filter(x=>x&&x.outcome==='beats');
+      const mapScore=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:.5+(meta.signal-.5)*.16);
+      return {b,meta,mapMeta,directCounters,mapScore};
+    }).filter(x=>x.mapMeta.hasData||(!x.mapMeta.importedSnapshot&&x.meta.signal>=.57)||x.directCounters.length)
+      .sort((a,b)=>(b.directCounters.length-a.directCounters.length)||((b.mapMeta.pickRate||0)-(a.mapMeta.pickRate||0))||b.mapScore-a.mapScore)
+      .slice(0,18);
+    const rows=shortlist.map(x=>({b:x.b,directCounterCount:x.directCounters.length,...recommendationScore(x.b,records,'red',{skipFuture:true})}))
+      .sort((a,b)=>b.directCounterCount-a.directCounterCount||b.score-a.score).slice(0,5);
+    el.style.display='block';
+    const context=state.blue.length?`Possible replies and counterpicks into your ${state.blue.length} revealed pick${state.blue.length===1?'':'s'}.`:'Strongest map-based threats to watch before you reveal your picks.';
+    const header=`<div class="enemy-report-head">Possible enemy picks · threat watch</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${safe(context)} Ranked by recorded Pro pick frequency and map strength, with direct counters included only where matchup evidence exists; this is not a prediction of exact pick probabilities.</div>`;
+    if(!rows.length){el.innerHTML=header+'<div class="empty-state">No likely enemy options remain.</div>';return;}
+    el.innerHTML=header+rows.map((x,i)=>{
+      const knownPublic=x.publicMatchups.find(m=>m.outcome==='beats');
+      const reason=knownPublic?`Published map counter · into ${knownPublic.enemy}`:x.mapMeta.source==='Corestats Pro scrims'?`Corestats Pro · ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.presenceRate.toFixed(1)}% presence · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'} (${x.mapMeta.played} picks)`:x.mapMeta.hasData?`Map top ${x.mapMeta.rank} · ${x.mapMeta.winRate.toFixed(1)}% Masters–Pro WR`:(x.mapMeta.importedSnapshot?'Not recorded in imported Corestats map sample':x.meta.hasData?`Mode prior only · ${x.meta.score.toFixed(1)}/10, map result unverified`:'No competitive map/meta sample; low-confidence option');
+      const known=x.stats.enemyMatchups.filter(m=>m.total>=3).sort((a,b)=>b.combinedFit-a.combinedFit)[0];
+      const into=knownPublic?`Published map matchup advantage into ${knownPublic.enemy} (${knownPublic.games} battles)`:known?`Observed positive matchup into ${known.name} (${known.total} combined records)`:'No supported direct matchup evidence into your revealed picks';
+      return `<div class="enemy-report-pick threat-pick"><span class="rank">#${i+1}</span><strong><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt="">${safe(x.b.name)}</strong><small>${safe(reason)} · Draft fit ${x.score}/100</small><div class="threat-reason">${safe(into)}</div></div>`;
+    }).join('');
+  }
   function renderRecommendations(){
     if(!state.brawlers.length)return;
+    if(!$('brawlerSearch')?.value)state.showAllBrawlers=false;
     const records=prepareEvidenceRecords();
     const focusSide=recommendationSide();
     const accountRestricted=state.accountMode==='account'&&focusSide==='blue';
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
     const pool=state.brawlers.filter(b=>!isUnavailable(b)&&(!accountRestricted||ownedP11.has(normalize(b.name))));
     const allCandidates=pool.map(b=>({b,...recommendationScore(b,records)})).sort((a,b)=>b.score-a.score);
+    state.draftRankings=allCandidates.map((x,i)=>({...x,rank:i+1}));
     const bestScore=allCandidates[0]?.score??0;
-    const candidates=allCandidates.filter((x,i)=>i===0||(x.score>=bestScore-11&&(x.meta.hasData||x.conf>=3))).slice(0,6);
+    const candidates=allCandidates.filter((x,i)=>i===0||(x.score>=bestScore-9&&(x.mapMeta.hasData||x.conf>=3))).slice(0,6);
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'selected mode';
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'selected map';
     const opponentSide=focusSide==='blue'?'red':'blue';
@@ -1176,31 +1506,32 @@
     const focusLabel=focusSide==='blue'?'YOUR NEXT PICK':focusSide==='red'?'OPPONENT NEXT PICK':'DRAFT COMPLETE';
     const rosterLabel=accountRestricted?' · Power 11 owned roster only':state.accountMode==='account'&&focusSide==='red'?' · opponent shown with full roster':'';
     $('recIntro').textContent=`${focusLabel} · ${map} · ${mode} · ${allyCount} teammate picks · ${enemies} revealed enemy picks${rosterLabel}`;
+    renderBrawlerPicker();
     if(accountRestricted&&!state.accountBrawlers.length){
       $('recommendationList').innerHTML='<div class="empty-state">Load a player tag above to calculate recommendations from that account’s Power 11 Brawlers.</div>';
     }else if(accountRestricted&&!candidates.length){
       $('recommendationList').innerHTML='<div class="empty-state">No eligible Power 11 picks remain in this draft. Check the account roster or switch to Competitive Best Picks.</div>';
     }else{
       $('recommendationList').innerHTML=candidates.length?candidates.map((x,i)=>{
-        const matchupHtml=x.stats.enemyMatchups.map(matchupLine).join('');
-        const mapEvidence=x.stats.mapGames?`${(x.stats.mapRate*100).toFixed(1)}% adjusted local map WR · ${x.stats.mapGames} games`:'No local map sample';
-        const metaEvidence=x.meta.hasData?`Masters–Pro 7d: ${x.meta.score.toFixed(1)}/10 · ${x.meta.winRate.toFixed(1)}% WR · ${x.meta.pickRate.toFixed(1)}% pick`:'No Masters–Pro mode rating in snapshot';
+        const matchupHtml=[...x.stats.enemyMatchups.map(matchupLine),...x.publicMatchups.map(m=>`<div class="matchup-evidence"><b>${safe(m.candidate)}</b> ${m.outcome==='beats'?'has a favorable map matchup into':'has a difficult map matchup into'} <b>${safe(m.enemy)}</b> · ${m.games} published battles</div>`)].join('');
+        const mapEvidence=x.mapMeta.source==='Corestats Pro scrims'?`Corestats Pro · ${x.mapMeta.played} picks · ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.presenceRate.toFixed(1)}% presence · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.stats.mapGames?`${(x.stats.mapRate*100).toFixed(1)}% adjusted local map WR · ${x.stats.mapGames} games`:'No local map sample';
+        const metaEvidence=x.mapMeta.hasData?(x.mapMeta.source==='Corestats Pro scrims'?`Corestats Pro #${x.mapMeta.rank} · ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.presenceRate.toFixed(1)}% presence · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'} · ${x.mapMeta.windowDays}-day sample`:`Masters–Pro map #${x.mapMeta.rank}: ${x.mapMeta.winRate.toFixed(1)}% WR`):x.mapMeta.importedSnapshot?'Not in imported Corestats map sample':x.meta.hasData?`Mode fallback only: ${x.meta.score.toFixed(1)}/10 · ${x.meta.pickRate.toFixed(1)}% pick`:'No competitive snapshot data';
         const trioEvidence=x.stats.trio.games?` · ${x.stats.trio.games} exact trio games` : '';
-        const reasons=[['Competitive meta',x.metaSignal],['Map fit',x.mapSignal],['Team synergy',x.synergySignal],['Revealed enemy matchup',x.counter],['Future counter exposure',Math.max(0,100-Math.round(x.futureCounter.risk*100))]];
+        const reasons=[['Map-specific competitive fit',x.mapSignal],['Mode meta (tie-breaker)',x.metaSignal],['Team synergy',x.synergySignal],['Revealed enemy matchup',x.counter],['Future counter exposure',Math.max(0,100-Math.round(x.futureCounter.risk*100))]];
         const reasonsHtml=reasons.map(([label,value])=>`<span>${safe(label)}<b>${value}/100</b></span>`).join('');
         const counterConfidence=`${Math.round(x.counterConfidence*100)}% revealed-matchup evidence`;
-        const futureLine=x.futureCounter.name?`<div class="rec-risk-line">Potential opponent reply: ${safe(x.futureCounter.name)} · ${x.futureCounter.games} observed matchups · ${Math.round(x.futureCounter.confidence*100)}% evidence support</div>`:'';
-        return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt="${safe(x.b.name)}"><div><div class="rec-rank">#${i+1} · ${i===0?'BEST PICK':i===1?'2ND BEST':'NEXT BEST OPTION'}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(className(x.b))} · ${safe(mapEvidence)} · ${safe(x.evidence)}${safe(trioEvidence)}</div><div class="rec-meta-line">${safe(metaEvidence)} · Snapshot ${COMPETITIVE_META.updated}</div><div class="score-line"><span>Draft fit index · not a win probability</span><b>${x.score}/100</b></div><div class="scorebar"><span style="width:${x.score}%"></span></div>${matchupHtml?`<div class="enemy-lines">${matchupHtml}</div>`:''}${futureLine}<div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button><span class="panel-kicker">${safe(counterConfidence)}</span></div><details><summary>Why this pick?</summary><div class="rec-reasons">${reasonsHtml}</div><div class="panel-kicker" style="margin-top:7px">Mode meta is a 7-day Masters-to-Pro prior. Map, synergy and head-to-head adjustments use the local Ranked sample, which is small. No class-only counter is substituted when matchup data is missing.</div></details></div></div>`;
+        const futureLine=x.futureCounter.name?`<div class="rec-risk-line">Potential counter reply: ${safe(x.futureCounter.name)} · ${x.futureCounter.games} ${safe(x.futureCounter.source||'observed')} records</div>`:'';
+        return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt="${safe(x.b.name)}"><div><div class="rec-rank">#${i+1} · ${i===0?'BEST PICK':i===1?'2ND BEST':'NEXT BEST OPTION'}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(className(x.b))} · ${safe(mapEvidence)} · ${safe(x.evidence)}${safe(trioEvidence)}</div><div class="rec-meta-line">${safe(metaEvidence)} · Snapshot ${COMPETITIVE_META.updated}</div><div class="score-line"><span>Draft fit index · not a win probability</span><b>${x.score}/100</b></div><div class="scorebar"><span style="width:${x.score}%"></span></div>${matchupHtml?`<div class="enemy-lines">${matchupHtml}</div>`:''}${futureLine}<div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button><span class="panel-kicker">${safe(counterConfidence)}</span></div><details><summary>Why this pick?</summary><div class="rec-reasons">${reasonsHtml}</div><div class="panel-kicker" style="margin-top:7px">Exact-map Masters–Pro results are prioritized. If a Brawler is not in the published map top five, that is treated as unknown—not as a proven bad pick. Mode-wide results are only a small tie-breaker; local map, synergy and matchup evidence adjusts the ranking. No class-only counter is invented.</div></details></div></div>`;
       }).join(''):'<div class="empty-state">No available picks remain.</div>';
     }
-    renderEnemyMatchupReport(allCandidates);renderBanRecommendations(records);
+    renderEnemyMatchupReport(records);renderBanRecommendations(records);
     renderMatchIntelligence(records,map,mode);
     const top=candidates[0];
     if(top){
       const seat=focusSide==='blue'?'Your team':focusSide==='red'?'Opponent':'draft complete';
       const warnings=focusSide?compositionWarnings(state[focusSide],state[focusSide==='blue'?'red':'blue'],mode):[];
       const warningHtml=warnings.length?`<div style="margin-top:9px;color:#ffcf82"><b>Composition watch-outs</b>${warnings.map(x=>`<div>• ${safe(x)}</div>`).join('')}</div>`:'<div style="margin-top:8px;color:#80edbc">• No major composition warning from the current picks.</div>';
-      $('draftBreakdown').innerHTML=`<b>Why ${safe(top.b.name)} ranks first</b><div>• Next pick: <b>${safe(seat)}</b></div><div>• Masters–Pro mode meta: <b>${top.meta.hasData?top.meta.score.toFixed(1)+'/10':'no current rating'}</b></div><div>• Map fit: <b>${top.mapSignal}/100</b></div><div>• Team synergy: <b>${top.synergySignal}/100</b></div><div>• Revealed enemy matchup: <b>${top.counter}/100</b> (${Math.round(top.counterConfidence*100)}% evidence support)</div><div>• Future counter exposure penalty: <b>${top.futurePenalty.toFixed(1)} points</b></div><div>• Local observations: <b>${top.conf}</b></div><div>• Competitive mode prior updated <b>${COMPETITIVE_META.updated}</b>; local match records are smaller and do not contain historical pick order or bans.</div>${warningHtml}`;
+      $('draftBreakdown').innerHTML=`<b>Why ${safe(top.b.name)} ranks first</b><div>• Next pick: <b>${safe(seat)}</b></div><div>• Map-specific competitive evidence: <b>${top.mapMeta.source==='Corestats Pro scrims'?`Corestats #${top.mapMeta.rank} · ${top.mapMeta.pickRate.toFixed(1)}% pick · ${top.mapMeta.banRate.toFixed(1)}% ban · ${top.mapMeta.presenceRate.toFixed(1)}% presence · ${top.mapMeta.hasWinData===false||top.mapMeta.winRate===null?'WR n/a':top.mapMeta.winRate.toFixed(1)+'% WR'}`:top.mapMeta.hasData?`#${top.mapMeta.rank} · ${top.mapMeta.winRate.toFixed(1)}% WR`:'no published top-five result'}</b></div><div>• Map fit: <b>${top.mapSignal}/100</b></div><div>• Team synergy: <b>${top.synergySignal}/100</b></div><div>• Revealed enemy matchup: <b>${top.counter}/100</b> (${Math.round(top.counterConfidence*100)}% evidence support)</div><div>• Future counter exposure penalty: <b>${top.futurePenalty.toFixed(1)} points</b></div><div>• Local observations: <b>${top.conf}</b></div><div>• Evidence source: <b>${top.mapMeta.source==='Corestats Pro scrims'?`Corestats Pro scrims (${top.mapMeta.windowDays}-day snapshot, ${top.mapMeta.asOf})`:'existing dated competitive snapshot'}</b>; local match records provide additional matchup evidence.</div>${warningHtml}`;
     }else if(accountRestricted){
       $('draftBreakdown').innerHTML='<b>Account filter active</b><div>Only Power 11 Brawlers from the connected public profile are eligible for your team’s picks.</div>';
     }

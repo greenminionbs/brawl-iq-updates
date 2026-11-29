@@ -9,6 +9,7 @@ import hmac
 import http.cookies
 import io
 import json
+import math
 import os
 import re
 import secrets
@@ -31,6 +32,8 @@ DATA_DIR = Path(os.environ.get("BRAWL_IQ_DATA_DIR", str(ROOT))).expanduser().res
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "brawl_iq.sqlite3"
 CONFIG_PATH = DATA_DIR / "private_config.json"
+CORESTATS_PATH = DATA_DIR / "corestats_snapshots.json"
+CORESTATS_LOCK = threading.Lock()
 UPDATE_CONFIG_PATH = ROOT / "update_config.json"
 API_BASE = "https://api.brawlstars.com/v1"
 PUBLIC_MODE = os.environ.get("BRAWL_IQ_PUBLIC_MODE", "0").strip().lower() in {"1", "true", "yes"}
@@ -186,6 +189,110 @@ def save_config(config: dict[str, Any]) -> None:
         except OSError:
             pass
 
+
+
+def _sanitize_corestats_snapshots(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list) or len(value) > 100:
+        raise ValueError("Corestats snapshots must be a list of at most 100 entries.")
+
+    def number(raw: Any, default: float = 0.0, low: float = 0.0, high: float = 100000.0) -> float:
+        try:
+            result = float(raw)
+        except (TypeError, ValueError):
+            return default
+        if not math.isfinite(result):
+            return default
+        return max(low, min(high, result))
+
+    cleaned: list[dict[str, Any]] = []
+    for item in value:
+        if not isinstance(item, dict):
+            continue
+        map_name = str(item.get("map") or "").strip()[:100]
+        mode_name = str(item.get("mode") or "").strip()[:40]
+        if not map_name or not mode_name:
+            continue
+        try:
+            total_sets = int(number(item.get("totalSets"), 0, 1, 100000))
+            sets_with_bans = int(number(item.get("setsWithBans"), 0, 0, 100000))
+        except (TypeError, ValueError):
+            continue
+        if total_sets < 1 or sets_with_bans > total_sets:
+            continue
+        window_days = int(number(item.get("windowDays"), 30, 14, 90))
+        if window_days not in (14, 30, 60, 90):
+            window_days = 30
+        as_of = str(item.get("asOf") or "")[:10]
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
+            as_of = utc_now()[:10]
+        rows = item.get("brawlers")
+        if not isinstance(rows, list):
+            continue
+        safe_rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for row in rows[:250]:
+            if not isinstance(row, dict):
+                continue
+            name = str(row.get("name") or "").strip()[:64]
+            key = re.sub(r"[^a-z0-9]", "", name.lower())
+            if not name or not key or key in seen:
+                continue
+            seen.add(key)
+            safe_rows.append({
+                "name": name,
+                "sets": int(number(row.get("sets"), 0, 0, 100000)),
+                "pickRate": number(row.get("pickRate"), 0, 0, 100),
+                "banRate": number(row.get("banRate"), 0, 0, 100),
+                "presenceRate": number(row.get("presenceRate"), 0, 0, 100),
+                "winRate": number(row.get("winRate"), 50, 0, 100),
+                "wins": number(row.get("wins"), 0, 0, 100000),
+                "losses": number(row.get("losses"), 0, 0, 100000),
+            })
+        if not safe_rows:
+            continue
+        cleaned.append({
+            "source": "Corestats Pro Scrim Meta",
+            "map": map_name, "mode": mode_name, "totalSets": total_sets,
+            "setsWithBans": sets_with_bans, "windowDays": window_days,
+            "tiers": str(item.get("tiers") or "S,A")[:32], "asOf": as_of,
+            "brawlers": safe_rows,
+        })
+    return cleaned
+
+
+def load_corestats_snapshots() -> list[dict[str, Any]]:
+    with CORESTATS_LOCK:
+        try:
+            raw = CORESTATS_PATH.read_text("utf-8")
+            if len(raw.encode("utf-8")) > 1_000_000:
+                return []
+            obj = json.loads(raw)
+        except (OSError, json.JSONDecodeError):
+            return []
+        try:
+            return _sanitize_corestats_snapshots(obj.get("snapshots", [])) if isinstance(obj, dict) else []
+        except ValueError:
+            return []
+
+
+def save_corestats_snapshots(value: Any) -> list[dict[str, Any]]:
+    cleaned = _sanitize_corestats_snapshots(value)
+    payload = json.dumps({"snapshots": cleaned}, ensure_ascii=False, indent=2) + "\n"
+    if len(payload.encode("utf-8")) > 1_000_000:
+        raise ValueError("Imported Corestats data is too large to save (1 MB maximum).")
+    with CORESTATS_LOCK:
+        temp = CORESTATS_PATH.with_suffix(".tmp")
+        temp.write_text(payload, encoding="utf-8")
+        try:
+            os.chmod(temp, 0o600)
+        except OSError:
+            pass
+        temp.replace(CORESTATS_PATH)
+        try:
+            os.chmod(CORESTATS_PATH, 0o600)
+        except OSError:
+            pass
+    return cleaned
 
 def db_connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=20)
@@ -978,6 +1085,9 @@ const base={base};const form=document.getElementById('login');const message=docu
         if path == "/" or path == "/index.html":
             self._send_file(ROOT / "index.html")
             return
+        if path == "/api/corestats/snapshots":
+            self._send_json({"snapshots": load_corestats_snapshots(), "storage": "local-data-dir"})
+            return
         if path == "/api/update/config":
             try:
                 cfg = json.loads(UPDATE_CONFIG_PATH.read_text("utf-8"))
@@ -1134,6 +1244,10 @@ const base={base};const form=document.getElementById('login');const message=docu
             path = urllib.parse.urlparse(self.path).path
         try:
             body = self._body()
+            if path == "/api/corestats/snapshots":
+                cleaned = save_corestats_snapshots(body.get("snapshots", []))
+                self._send_json({"ok": True, "snapshots": cleaned, "message": f"Saved {len(cleaned)} Corestats Pro map snapshots on this computer."})
+                return
             if path == "/api/update/config":
                 repository = str(body.get("repository") or "").strip()
                 branch = str(body.get("branch") or "main").strip() or "main"
@@ -1288,6 +1402,14 @@ const base={base};const form=document.getElementById('login');const message=docu
                 return
             self.path = path[len(BASE_PATH):] + ("?" + original.query if original.query else "")
             path = urllib.parse.urlparse(self.path).path
+        if path == "/api/corestats/snapshots":
+            with CORESTATS_LOCK:
+                try:
+                    CORESTATS_PATH.unlink()
+                except FileNotFoundError:
+                    pass
+            self._send_json({"ok": True, "message": "Imported Corestats Pro snapshots cleared from this computer."})
+            return
         match = re.fullmatch(r"/api/players/([A-Za-z0-9#]+)", path)
         if not match:
             self._send_json({"error": "Not found."}, 404)
