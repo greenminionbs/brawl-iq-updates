@@ -1,9 +1,9 @@
 {
-  "version": "ALPHA-5-PRO-SCRIMS-BSC-PUBLIC-COLLECTOR",
-  "notes": "ALPHA-5 Pro scrim/BSC public-page collector with corrected checksums and safe manual-update behavior. Automatic apply/restart is disabled to prevent the local server being left stopped.",
+  "version": "ALPHA-6-DRAFT-INTELLIGENCE",
+  "notes": "Removes the manual Pro snapshot importer from Data Lab and improves draft scoring with pick frequency, smoothed win-rate support, and six pick-slot strategies. Existing local data remains untouched; automatic update installation remains disabled.",
   "files": {
-    "index.html": "5c44dcfac293db2a72c79d469d34ad7b5bb74a2dd47688de7f73d8a55e97ea59",
+    "index.html": "34776379bbc89ddeec33e0a9dfa1c30b1b3c060f57b1827186a34b83f648f2cc",
     "server.py": "433f6613d5a05b01214a2dda64908d15dd795d40d7c49957d9023abf016a9599",
-    "VERSION": "1d38fab06552fe13dfc919b47a4b50d8326f4414c3cad9a31752228c53e53a98"
+    "VERSION": "2561d1bda820861a6f3b0abf98a7324a296560c9bc83511fe7f1e345b57a17be"
   }
 }
