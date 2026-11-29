@@ -38,7 +38,9 @@
 
 
 .enemy-report{margin-top:14px;padding:12px;border:1px solid rgba(77,217,245,.18);background:rgba(8,15,26,.52);border-radius:11px}.enemy-report-head{font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#9deaf5;margin-bottom:7px}.enemy-report-sub{font-size:9px;color:#8fa2bb;line-height:1.45;margin-bottom:10px}.enemy-report-group{padding:9px 0;border-top:1px solid rgba(120,148,187,.12)}.enemy-report-group:first-of-type{border-top:0}.enemy-report-enemy{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:900;margin-bottom:7px}.enemy-report-enemy img{width:25px;height:25px;object-fit:contain}.enemy-report-pick{display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;margin:6px 0;font-size:10px}.enemy-report-pick strong{color:#e0ebfb}.enemy-report-pick small{color:#91a4bd;font-size:9px;text-align:right}.enemy-report-pick .rank{color:#56d8ed;font-weight:900}.matchup-evidence{font-size:9px;color:#91a4bd;margin-top:5px;line-height:1.4;padding-top:5px;border-top:1px solid rgba(120,148,187,.1)}.matchup-evidence b{color:#d8e7fa}.rec-card .enemy-lines{margin-top:7px;padding-top:6px;border-top:1px solid rgba(120,148,187,.12);font-size:9px;color:#a5b7ce;line-height:1.5}.rec-card .enemy-lines strong{color:#dceafa}.rec-card .enemy-lines .no-data{color:#d9b96f}
-@media(max-width:700px){.enemy-report-pick{grid-template-columns:16px 1fr}.enemy-report-pick small{grid-column:2;text-align:left}}
+.turn-banner{margin:0 0 14px;padding:11px 13px;border:1px solid rgba(77,217,245,.24);border-radius:10px;background:linear-gradient(90deg,rgba(77,217,245,.10),rgba(102,140,255,.07));color:#bfeefa;font-size:11px;font-weight:900;letter-spacing:.05em}
+.draft-side-control{display:flex;flex-direction:column;gap:5px;align-items:flex-end}.draft-side-control .panel-kicker{margin:0;font-size:9px}.ban-board{align-items:flex-start}.ban-groups{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-width:0}.ban-team-group{border:1px solid rgba(124,153,192,.14);border-radius:9px;padding:8px;background:rgba(7,14,25,.36);min-width:0}.ban-team-title{font-size:9px;font-weight:900;color:#9eb1c8;letter-spacing:.08em;text-transform:uppercase;margin-bottom:7px}.ban-team-title.red{color:#ff97a6}.ban-slots{display:flex;gap:5px;flex-wrap:wrap}.ban-chip{display:flex;align-items:center;gap:5px;border:1px solid rgba(255,107,127,.25);background:rgba(255,107,127,.07);padding:4px 6px;border-radius:7px;color:#ff9cac;font-size:9px}.ban-chip img{width:19px;height:19px;object-fit:contain}.ban-slot-empty{border:1px dashed #3a4b62;border-radius:7px;padding:6px 8px;color:#5f7189;font-size:9px;min-width:55px;text-align:center}.ban-recommendations{margin:12px 0;padding:12px;border:1px solid rgba(255,204,102,.16);background:rgba(12,18,29,.6);border-radius:11px}.ban-rec{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(120,148,187,.11)}.ban-rec:first-of-type{border-top:0}.ban-rec img{width:32px;height:32px;object-fit:contain}.ban-rec strong{display:block;font-size:10px}.ban-rec small{display:block;color:#91a4bd;font-size:9px}.ban-rec button{font-size:9px;padding:6px 8px}.ban-rec .ban-metrics{text-align:right;color:#dbe8f7;font-size:9px;white-space:nowrap}.confidence-low{color:#e8c178!important}.confidence-high{color:#80edbc!important}.analytics-filters{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.analytics-filter-controls{display:flex;gap:9px;flex-wrap:wrap}.analytics-filter-controls label{display:flex;flex-direction:column;gap:5px;color:#899cb5;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;min-width:145px}.analytics-filter-controls select{background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:145px}.map-stats-line{margin-top:8px;padding-top:7px;border-top:1px solid rgba(120,148,187,.12);font-size:9px;color:#9db0c8;line-height:1.45}.map-stats-line strong{color:#dceafa}.map-top-picks{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.map-top-picks span{font-size:8px;padding:4px 6px;border-radius:6px;background:rgba(77,217,245,.07);border:1px solid rgba(77,217,245,.13);color:#a9dfe8}
+@media(max-width:700px){.enemy-report-pick{grid-template-columns:16px 1fr}.enemy-report-pick small{grid-column:2;text-align:left}.ban-groups{grid-template-columns:1fr}.analytics-filter-controls{width:100%}.analytics-filter-controls label,.analytics-filter-controls select{width:100%}.draft-side-control{align-items:flex-start}}
 
 </style>
 </head>
@@ -73,15 +75,17 @@
       <div class="draft-controls">
         <div class="control"><label for="modeSelect">Game mode</label><select id="modeSelect"><option>Loading modes…</option></select></div>
         <div class="control"><label for="mapSelect">Map</label><select id="mapSelect"><option>Loading maps…</option></select></div>
-        <div class="control"><label for="turnSelect">Your pick position</label><select id="turnSelect"><option value="first">First pick</option><option value="second">Second pick</option></select></div>
+        <div class="control"><label for="draftFormatSelect">Ranked draft format</label><select id="draftFormatSelect"><option value="snake" selected>Mythic+ · counter draft</option><option value="blind">Diamond and below · blind pick</option></select></div>
+        <div class="control" id="firstPickControl"><label for="turnSelect">First pick side</label><select id="turnSelect"><option value="first">Your team picks first</option><option value="second">Enemy team picks first</option></select></div>
       </div>
-      <div class="draft-toolbar"><div class="segmented" id="draftAction"><button class="active" data-action="pick">PICK PHASE</button><button data-action="ban">BAN PHASE</button></div><div class="segmented" id="activeSide"><button class="active" data-side="blue">YOUR TEAM</button><button data-side="red">ENEMY TEAM</button></div></div>
+      <div class="draft-toolbar"><div class="segmented" id="draftAction"><button data-action="pick">PICK PHASE</button><button class="active" data-action="ban">BAN PHASE</button></div><div class="draft-side-control"><div class="panel-kicker" id="sideControlLabel">Select which team's bans you are entering</div><div class="segmented" id="activeSide"><button class="active" data-side="blue">YOUR TEAM</button><button data-side="red">ENEMY TEAM</button></div></div></div>
+      <div class="turn-banner" id="draftTurnBanner" aria-live="polite">BAN PHASE · Your team ban 1 of 3</div>
       <div class="draft-board">
-        <div class="team blue"><div class="team-head"><div class="team-name">◈ YOUR TEAM</div><span class="tag">BLUE</span></div><div class="slots" id="blueSlots"></div></div>
-        <div class="team red"><div class="team-head"><div class="team-name">◈ ENEMY TEAM</div><span class="tag red">RED</span></div><div class="slots" id="redSlots"></div></div>
+        <div class="team blue" id="blueTeamPanel"><div class="team-head"><div class="team-name">◈ YOUR TEAM</div><span class="tag">BLUE</span></div><div class="slots" id="blueSlots"></div></div>
+        <div class="team red" id="redTeamPanel"><div class="team-head"><div class="team-name">◈ ENEMY TEAM</div><span class="tag red">RED</span></div><div class="slots" id="redSlots"></div></div>
       </div>
-      <div class="versus">V S</div>
-      <div class="ban-row"><span class="ban-label">BANNED</span><div id="banList" class="ban-empty">No bans selected.</div></div>
+      <div class="versus" id="draftVersus">V S</div>
+      <div class="ban-row ban-board"><span class="ban-label">BANS · 3 PER TEAM</span><div id="banList" class="ban-groups"><div class="empty-state">No bans selected.</div></div></div>
       <div class="picker">
         <div class="picker-head"><div class="search-wrap"><span class="search-icon">⌕</span><input id="brawlerSearch" class="searchbox" type="search" placeholder="Search Brawlers…"></div><div class="picker-filters" id="classFilters"><button class="filter-btn active" data-class="All">ALL</button><button class="filter-btn" data-class="Tank">TANK</button><button class="filter-btn" data-class="Marksman">MARKSMAN</button><button class="filter-btn" data-class="Assassin">ASSASSIN</button><button class="filter-btn" data-class="Support">SUPPORT</button><button class="filter-btn" data-class="Controller">CONTROL</button><button class="filter-btn" data-class="Damage Dealer">DAMAGE</button><button class="filter-btn" data-class="Artillery">ARTILLERY</button></div></div>
         <div id="brawlerGrid" class="brawler-grid"><div class="skeleton" style="grid-column:1/-1;height:220px"></div></div>
@@ -93,7 +97,8 @@
       <p class="rec-intro" id="recIntro">Recommendations update as you change the map, team picks, and bans.</p>
       <div id="recommendationList"><div class="empty-state">Loading Brawler data…</div></div>
       <div id="enemyMatchupReport" class="enemy-report" style="display:none"></div>
-      <div class="why-list" id="draftBreakdown"><b>How scores work</b><div>• Mode / role fit</div><div>• Team composition balance</div><div>• Separate matchup analysis against each revealed enemy Brawler</div><div>• Map, mode and teammate results from collected Ranked matches</div></div>
+      <div class="ban-recommendations" id="banRecommendations"><div class="enemy-report-head">Threat-based ban ideas</div><div class="enemy-report-sub">Choose a map to see Brawlers with strong observed map results and high pick frequency.</div><div class="empty-state">Loading map evidence…</div></div>
+      <div class="why-list" id="draftBreakdown"><b>How scores work</b><div>• Map + mode performance, with sample size</div><div>• Team composition and teammate-pair results</div><div>• Enemy-specific matchup evidence when picks are revealed</div><div>• Draft position changes the weight of safe picks vs counters</div></div>
       <div class="data-note"><span>ⓘ</span><div><strong>Draft fit score ≠ win probability.</strong> Enemy matchup rates describe team results in matches where the candidate faced that specific Brawler. They're not 1v1 duel rates and can be affected by teammates, player skill and sample size. Where records are thin, the engine clearly falls back toward a class-based estimate.</div></div>
     </aside>
   </div>
@@ -112,7 +117,7 @@
 </section>
 
 <section id="page-data" class="page">
-  <div class="hero"><div><div class="eyebrow">04 / evidence and analytics</div><h1>Build the <span>dataset.</span></h1><p>BRAWL IQ seeds itself from player leaderboards, discovers everyone else through ranked matches, and grows its own match database on this Mac.</p></div><span class="tag yellow">AUTOMATIC CRAWLER</span></div>
+  <div class="hero"><div><div class="eyebrow">04 / evidence and analytics</div><h1>Build the <span>dataset.</span></h1><p>BRAWL IQ uses player rankings only to find starting player tags. It saves and analyzes Ranked matches exclusively; trophy / ladder battles are discarded.</p></div><span class="tag yellow">AUTOMATIC CRAWLER</span></div>
 
   <div class="panel" style="margin-bottom:16px">
     <div class="panel-head"><div><div class="panel-title">BRAWL IQ app updates</div><div class="panel-kicker">Once connected to the project's GitHub repository, updates download only changed app files. Your matches, API key and settings are kept separately.</div></div><span class="tag green" id="updateVersionBadge">VERSION 2.1.0</span></div>
@@ -131,12 +136,12 @@
 
   <div class="collector-top">
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">2. Automatic player discovery</div><div class="panel-kicker">Start from leaderboard players; every ranked match adds its other five players to the crawl queue.</div></div><span class="tag">SELF-EXPANDING</span></div>
-      <div class="collector-note">You do not need to enter player tags. BRAWL IQ reads the public player leaderboard, fetches each player's recent battle log, keeps completed 3v3 Ranked matches, and discovers new player tags from both teams. The same match is counted once even when it appears in several players' logs.</div>
+      <div class="panel-head"><div><div class="panel-title">2. Ranked-only match collection</div><div class="panel-kicker">Player rankings only provide starter tags; only Ranked battle-log entries enter the dataset.</div></div><span class="tag">SELF-EXPANDING</span></div>
+      <div class="collector-note">You do not need to enter player tags. The public player rankings are used only to find initial accounts to inspect. For each account, BRAWL IQ accepts a battle-log entry only when its battle type explicitly contains “Ranked” and it contains two complete teams of three. Trophy / ladder matches and all other battle types are discarded before they can be saved or used to discover more players. The same Ranked match is counted once even when it appears in several players' logs.</div>
       <div class="collector-kpis"><div class="collector-kpi"><b id="collectorPlayers">0</b><span>Players discovered</span></div><div class="collector-kpi"><b id="collectorMatches">0</b><span>Ranked matches</span></div><div class="collector-kpi"><b id="collectorQueued">0</b><span>Players in queue</span></div><div class="collector-kpi"><b id="collectorLastSync">—</b><span>Last sync</span></div></div>
     </div>
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">3. Crawl settings</div><div class="panel-kicker">Select leaderboard seed regions and let discovery expand from there.</div></div><span class="tag green">AUTO CRAWL</span></div>
+      <div class="panel-head"><div><div class="panel-title">3. Ranked crawl settings</div><div class="panel-kicker">Choose regions for starter player-tag discovery. This does not add ladder matches to your data.</div></div><span class="tag green">AUTO CRAWL</span></div>
       <div class="collector-controls" id="seedRegionControls" style="flex-wrap:wrap">
         <label><input type="checkbox" data-seed-region="global" checked> Global</label>
         <label><input type="checkbox" data-seed-region="US" checked> United States</label>
@@ -154,37 +159,47 @@
   </div>
 
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">Discovered player network</div><div class="panel-kicker">A sample of players that the crawler has found automatically. Seeds come from leaderboards; all other tags come from ranked match logs.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
+    <div class="panel-head"><div><div class="panel-title">Discovered player network</div><div class="panel-kicker">Starter tags come from public player rankings; every additional tag is discovered from an accepted Ranked match.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
     <div id="trackedPlayers" class="tracked-list"><div class="empty-state">Connect your API key and start the crawler to discover players.</div></div>
   </div>
 
   <div class="panel" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
-    <div><div class="panel-title">Evidence scope</div><div class="panel-kicker">The draft engine compares each available pick against each revealed enemy using this evidence scope. More unique Ranked matches improve specific counter confidence.</div></div>
-    <select id="evidenceScope" style="background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><option value="all">All Ranked API + CSV records</option><option value="ranked">Ranked API matches only</option></select>
+    <div><div class="panel-title">Evidence scope</div><div class="panel-kicker">The draft engine and analytics use deduplicated 3v3 match records. Ban recommendations are inferred from picks and results because the collector does not receive a verified ban history.</div></div>
+    <span class="tag green">RANKED MATCHES ONLY</span>
+  </div>
+  <div class="panel analytics-filters" style="margin-bottom:16px">
+    <div><div class="panel-title">Analytics filters</div><div class="panel-kicker">Filter all performance, map and head-to-head tables below.</div></div>
+    <div class="analytics-filter-controls">
+      <label>Game mode<select id="statsModeFilter"><option value="all">All modes</option></select></label>
+      <label>Map<select id="statsMapFilter"><option value="all">All maps</option></select></label>
+      <label>Time window<select id="statsWindow"><option value="all">All collected time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
+    </div>
   </div>
 
   <div class="grid section-grid">
-    <div class="panel"><div class="panel-head"><div><div class="panel-title">Import additional match history</div><div class="panel-kicker">Optional CSV input. One row per completed 3v3 match.</div></div><span class="tag">CSV</span></div>
-      <div class="upload-zone"><div style="font-size:28px">⇧</div><h3>Upload match records</h3><p>CSV records are added to this browser's local dataset alongside matches collected by the local server.</p><input id="csvFile" type="file" accept=".csv,text/csv"></div>
+    <div class="panel"><div class="panel-head"><div><div class="panel-title">Import additional match history</div><div class="panel-kicker">Optional CSV input. Only rows explicitly marked Ranked are accepted.</div></div><span class="tag">CSV</span></div>
+      <div class="upload-zone"><div style="font-size:28px">⇧</div><h3>Upload match records</h3><p>CSV records are added locally only when their battleType column says Ranked. CSV labels are user-supplied, not independently verified by Supercell; ladder and other labeled match types are rejected.</p><input id="csvFile" type="file" accept=".csv,text/csv"></div>
       <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="downloadTemplate">Download CSV template</button><button class="btn danger" id="clearData">Clear browser CSV data</button></div>
       <div id="importMessage" class="panel-kicker" style="margin-top:10px">No CSV imported yet.</div>
     </div>
-    <div class="panel"><div class="panel-head"><div><div class="panel-title">Expected CSV columns</div><div class="panel-kicker">Manual records are separate from the API database.</div></div></div>
-      <div class="code-sample">mode,map,teamA,teamB,winner,date
-Gem Grab,Hard Rock Mine,Shelly|Gene|Max,Colt|Nita|Spike,A,2026-11-20
-Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
-      <div class="notice" style="margin-top:12px">Each side must contain three actual Brawler names. A/B indicate the winning side. These example rows are formatting examples, not real match data.</div>
+    <div class="panel"><div class="panel-head"><div><div class="panel-title">Expected CSV columns</div><div class="panel-kicker">Manual records are separate from the API database and must be verified as Ranked.</div></div></div>
+      <div class="code-sample">mode,map,teamA,teamB,winner,date,battleType
+Gem Grab,Hard Rock Mine,Shelly|Gene|Max,Colt|Nita|Spike,A,2026-11-20,ranked
+Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21,ranked</div>
+      <div class="notice" style="margin-top:12px">Each side must contain three actual Brawler names. A/B indicate the winning side. The required battleType column must contain “ranked”. CSV labels are user-supplied and are not independently verified by Supercell. These examples are formatting examples, not real match data.</div>
     </div>
   </div>
 
   <div class="grid stats-row" style="margin-top:16px">
-    <div class="stat-card"><div class="stat-label">Total matches</div><div class="stat-value" id="dataMatches">0</div><div class="stat-sub">API + browser CSV, deduplicated</div></div>
+    <div class="stat-card"><div class="stat-label">Total matches</div><div class="stat-value" id="dataMatches">0</div><div class="stat-sub">Ranked API + Ranked-labeled CSV, deduplicated</div></div>
     <div class="stat-card"><div class="stat-label">Brawler appearances</div><div class="stat-value" id="dataAppearances">0</div><div class="stat-sub">Across both teams</div></div>
     <div class="stat-card"><div class="stat-label">Maps covered</div><div class="stat-value" id="dataMaps">0</div><div class="stat-sub">With match records</div></div>
     <div class="stat-card"><div class="stat-label">Matchups observed</div><div class="stat-value" id="dataMatchups">0</div><div class="stat-sub">Unique opposing pairs</div></div>
   </div>
-  <div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><div class="panel-title">Latest collected matches</div><div class="panel-kicker">Shows the match type and source tag so you can inspect what entered the dataset.</div></div><span class="tag">RECENT LOGS</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Map</th><th>Battle type</th><th>Winner</th><th>Source</th></tr></thead><tbody id="recentMatches"><tr><td colspan="6" class="empty-state">No match records yet.</td></tr></tbody></table></div></div>
-  <div class="panel"><div class="panel-head"><div><div class="panel-title">Observed Brawler performance</div><div class="panel-kicker">Overall Brawler results. Draft counter reads additionally compare specific opposing Brawlers on the selected map and mode.</div></div><span class="tag green">OBSERVED DATA</span></div><div class="table-wrap"><table><thead><tr><th>Brawler</th><th>Matches</th><th>Wins</th><th>Win rate</th><th>Data confidence</th></tr></thead><tbody id="performanceTable"><tr><td colspan="5" class="empty-state">Collect or import match data to populate these statistics.</td></tr></tbody></table></div></div>
+  <div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><div class="panel-title">Map performance by Brawler</div><div class="panel-kicker">Win rate, pick frequency and sample size for each map + mode. Sample strength is an evidence index, not a statistical confidence interval.</div></div><span class="tag green">MAP META</span></div><div class="table-wrap"><table><thead><tr><th>Map / mode</th><th>Brawler</th><th>Matches</th><th>Wins</th><th>Observed WR</th><th>Pick rate</th><th>Sample strength</th></tr></thead><tbody id="mapPerformanceTable"><tr><td colspan="7" class="empty-state">Collect or import matches to calculate map performance.</td></tr></tbody></table></div></div>
+  <div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><div class="panel-title">Head-to-head matchup records</div><div class="panel-kicker">Observed team results when two Brawlers appeared on opposing teams, separated by mode and map. These are not 1v1 win rates.</div></div><span class="tag">COUNTER DATA</span></div><div class="table-wrap"><table><thead><tr><th>Brawler</th><th>Opposing Brawler</th><th>Mode</th><th>Map</th><th>Games</th><th>Wins</th><th>Draws</th><th>Observed WR</th><th>Sample strength</th></tr></thead><tbody id="matchupPerformanceTable"><tr><td colspan="9" class="empty-state">Collect or import matches to calculate matchup records.</td></tr></tbody></table></div></div>
+  <div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><div class="panel-title">Latest collected matches</div><div class="panel-kicker">Every row shown here is a completed 3v3 Ranked match. Non-Ranked battles are not stored.</div></div><span class="tag">RECENT LOGS</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Map</th><th>Battle type</th><th>Winner</th><th>Source</th></tr></thead><tbody id="recentMatches"><tr><td colspan="6" class="empty-state">No match records yet.</td></tr></tbody></table></div></div>
+  <div class="panel"><div class="panel-head"><div><div class="panel-title">Overall Brawler performance</div><div class="panel-kicker">Observed win rate excludes draws; recent matches influence recommendations more, while sample strength is a recency-weighted support index, not a formal probability.</div></div><span class="tag green">OBSERVED DATA</span></div><div class="table-wrap"><table><thead><tr><th>Brawler</th><th>Matches</th><th>Wins</th><th>Draws</th><th>Observed WR</th><th>Pick rate</th><th>Sample strength</th></tr></thead><tbody id="performanceTable"><tr><td colspan="7" class="empty-state">Collect or import match data to populate these statistics.</td></tr></tbody></table></div></div>
 </section>
 </main>
 <footer class="footer"><span>BRAWL IQ is an unofficial fan-made tool and is not affiliated with or endorsed by Supercell.</span><span>Game metadata: <a href="https://brawlapi.com/new" target="_blank" rel="noreferrer">BrawlAPI</a> · <a href="https://developer.brawlstars.com/" target="_blank" rel="noreferrer">Official API</a></span></footer>
@@ -193,9 +208,9 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
 <script>
 (() => {
   const API = 'https://api.brawlapi.com/v1';
-  const state = { brawlers:[], maps:[], modes:[], selectedMode:'', selectedMap:'', action:'pick', side:'blue', turn:'first', filterClass:'All', selectedBrawler:null, blue:[], red:[], bans:[], matches:[], apiMatches:[], apiTotalMatches:0, evidenceScope:'all', mapModeFilter:'All' };
+  const state = { brawlers:[], maps:[], modes:[], selectedMode:'', selectedMap:'', action:'ban', side:'blue', turn:'first', draftFormat:'snake', pickHistory:[], filterClass:'All', selectedBrawler:null, blue:[], red:[], bans:[], matches:[], apiMatches:[], apiTotalMatches:0, mapModeFilter:'All' };
   const $ = id => document.getElementById(id);
-  const versionBadge = $('updateVersionBadge'); if(versionBadge) versionBadge.textContent='VERSION '+(window.BRAWL_IQ_VERSION||'2.1.0');
+  const versionBadge = $('updateVersionBadge'); if(versionBadge) versionBadge.textContent='VERSION '+(window.BRAWL_IQ_VERSION||'2.3.0');
   const safe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const className = b => b?.class?.name || 'Unknown';
@@ -214,10 +229,8 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     }
     return out;
   };
-  const evidenceMatchRecords = () => {
-    const records=allMatchRecords();
-    return state.evidenceScope==='ranked' ? records.filter(m=>String(m.battleType||'').toLowerCase().includes('ranked')) : records;
-  };
+  const isRankedRecord = m => String(m?.battleType || '').toLowerCase().replace(/[^a-z]/g,'').includes('ranked');
+  const evidenceMatchRecords = () => allMatchRecords().filter(isRankedRecord);
   const COLLECTOR=(window.BRAWL_IQ_BASE_PATH||'')+'/api';
   const exportLink=$('exportMatches'); if(exportLink) exportLink.href=COLLECTOR+'/export.csv';
   async function collectorRequest(path,options={}){
@@ -252,8 +265,20 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;$('applyUpdate').disabled=false;}
   });
   loadUpdateConfig();
-  function saveMatches(){ try{localStorage.setItem('brawliq_matches_v1',JSON.stringify(state.matches));}catch(e){toast('Could not save data in this browser.');} }
-  function loadMatches(){ try{const v=JSON.parse(localStorage.getItem('brawliq_matches_v1')||'[]'); if(Array.isArray(v))state.matches=v;}catch(e){state.matches=[];} }
+  function saveMatches(){ try{localStorage.setItem('brawliq_matches_v1',JSON.stringify(state.matches.filter(isRankedRecord)));}catch(e){toast('Could not save data in this browser.');} }
+  function loadMatches(){
+    try{
+      const v=JSON.parse(localStorage.getItem('brawliq_matches_v1')||'[]');
+      if(Array.isArray(v)){
+        state.matches=v.filter(isRankedRecord);
+        if(state.matches.length!==v.length){
+          localStorage.setItem('brawliq_matches_v1',JSON.stringify(state.matches));
+          const note=$('importMessage');
+          if(note) note.textContent=`Removed ${v.length-state.matches.length} older imported record(s) that were not explicitly labeled Ranked. Only records explicitly labeled Ranked remain. CSV labels are user-supplied.`;
+        }
+      }
+    }catch(e){state.matches=[];}
+  }
   async function loadGameData(){
     try{
       const [br,mp,gm]=await Promise.all([fetch(`${API}/brawlers`).then(r=>{if(!r.ok)throw Error('Brawler feed unavailable');return r.json()}),fetch(`${API}/maps`).then(r=>{if(!r.ok)throw Error('Map feed unavailable');return r.json()}),fetch(`${API}/gamemodes`).then(r=>{if(!r.ok)throw Error('Mode feed unavailable');return r.json()})]);
@@ -281,6 +306,15 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     updateMapsForMode();
     const filterModes=[...new Set(state.maps.map(m=>m.gameMode?.name).filter(Boolean))].sort();
     $('mapModeFilter').innerHTML='<option value="All">All modes</option>'+filterModes.map(m=>`<option>${safe(m)}</option>`).join('');
+    $('statsModeFilter').innerHTML='<option value="all">All modes</option>'+filterModes.map(m=>`<option value="${safe(m)}">${safe(m)}</option>`).join('');
+    refreshStatsMapFilter();
+  }
+  function refreshStatsMapFilter(){
+    const mode=$('statsModeFilter')?.value||'all';
+    const maps=state.maps.filter(m=>mode==='all'||m.gameMode?.name===mode);
+    const previous=$('statsMapFilter')?.value||'all';
+    $('statsMapFilter').innerHTML='<option value="all">All maps</option>'+maps.map(m=>`<option value="${safe(m.name)}">${safe(m.name)}</option>`).join('');
+    if(maps.some(m=>m.name===previous))$('statsMapFilter').value=previous;
   }
   function updateMapsForMode(){
     const mode=state.modes.find(m=>String(m.id)===state.selectedMode); const relevant=state.maps.filter(m=>!mode || m.gameMode?.name===mode.name);
@@ -289,38 +323,117 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     state.selectedMap=String(opts[0]?.id||''); $('mapSelect').value=state.selectedMap;
     renderRecommendations();
   }
-  $('modeSelect').addEventListener('change',e=>{state.selectedMode=e.target.value;updateMapsForMode();$('statMode').textContent=(state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'MANUAL').toUpperCase();});
-  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderRecommendations();});
-  $('turnSelect').addEventListener('change',e=>{state.turn=e.target.value;renderRecommendations();});
-  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));renderPickerMarks();});
-  $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));});
+  $('modeSelect').addEventListener('change',e=>{state.selectedMode=e.target.value;updateMapsForMode();$('statMode').textContent=(state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'MANUAL').toUpperCase();renderBanRecommendations();renderMaps();});
+  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderRecommendations();renderBanRecommendations();});
+  $('turnSelect').addEventListener('change',e=>{
+    if(state.pickHistory.length&&!confirm('Changing first-pick side will reset the current picks. Keep the bans and change the pick order?')){e.target.value=state.turn;return;}
+    state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();
+  });
+  $('draftFormatSelect').addEventListener('change',e=>{
+    const next=e.target.value;if(next===state.draftFormat)return;
+    if((state.blue.length||state.red.length||state.bans.length)&&!confirm('Changing Ranked format resets the current board, including picks and bans. Continue?')){e.target.value=state.draftFormat;return;}
+    state.draftFormat=next;state.blue=[];state.red=[];state.bans=[];state.pickHistory=[];state.action='ban';state.side='blue';
+    document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));
+    document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));
+    renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+  });
+  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
+  $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBanRecommendations();});
   $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
   $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
-  function isUnavailable(b){return state.bans.includes(b.id)||state.blue.includes(b.id)||state.red.includes(b.id)}
+  function isBanned(id){return state.bans.some(x=>String(x.id)===String(id));}
+  function isUnavailable(b){return isBanned(b.id)||state.blue.includes(b.id)||state.red.includes(b.id);}
+  function pickSequence(){
+    const first=state.turn==='first'?'blue':'red',second=first==='blue'?'red':'blue';
+    return [first,second,second,first,first,second];
+  }
+  function nextPickSide(){
+    if(state.draftFormat==='blind')return state.blue.length<3?'blue':null;
+    return pickSequence()[state.pickHistory.length]||null;
+  }
+  function recommendationSide(){
+    return nextPickSide();
+  }
+  function nextPickNumber(side,slotIndex){
+    if(state.draftFormat==='blind')return null;
+    const slots=pickSequence().map((team,index)=>({team,number:index+1})).filter(x=>x.team===side);
+    return slots[slotIndex]?.number??null;
+  }
+  function rebuildTeamsFromHistory(){
+    state.blue=state.pickHistory.filter(x=>x.side==='blue').map(x=>x.id);
+    state.red=state.pickHistory.filter(x=>x.side==='red').map(x=>x.id);
+  }
   function renderBrawlerPicker(){
     const q=normalize($('brawlerSearch').value); const list=state.brawlers.filter(b=>(!q||normalize(b.name).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase())));
-    $('brawlerGrid').innerHTML=list.map(b=>{const disabled=isUnavailable(b);const banned=state.bans.includes(b.id);return `<button class="brawler-tile" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small>${banned?'<i class="mini-mark">BAN</i>':''}</button>`}).join('')||'<div class="empty-state" style="grid-column:1/-1">No Brawlers match this search.</div>';
+    $('brawlerGrid').innerHTML=list.map(b=>{const disabled=isUnavailable(b);const banned=isBanned(b.id);return `<button class="brawler-tile" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small>${banned?'<i class="mini-mark">BAN</i>':''}</button>`}).join('')||'<div class="empty-state" style="grid-column:1/-1">No Brawlers match this search.</div>';
   }
   $('brawlerGrid').addEventListener('click',e=>{const tile=e.target.closest('.brawler-tile');if(!tile||tile.disabled)return;const b=state.brawlers.find(x=>String(x.id)===tile.dataset.id);if(b)addToDraft(b);});
   function addToDraft(b){
     if(state.action==='ban'){
-      if(state.bans.includes(b.id)){toast(`${b.name} is already banned.`);return;}
-      state.bans.push(b.id); toast(`${b.name} banned.`);
+      if(isBanned(b.id)){toast(`${b.name} is already banned.`);return;}
+      const count=state.bans.filter(x=>x.side===state.side).length;
+      if(count>=3){toast(`${state.side==='blue'?'Your':'Enemy'} team has used all 3 bans.`);return;}
+      if(state.bans.length>=6){toast('All six ban slots are filled. Switch to PICK PHASE.');return;}
+      state.bans.push({id:b.id,side:state.side});toast(`${b.name} banned for ${state.side==='blue'?'your':'the enemy'} team.`);
+      if(state.bans.length===6){state.action='pick';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));}
     }else{
-      const team=state[state.side]; if(team.length>=3){toast(`${state.side==='blue'?'Your':'Enemy'} team already has 3 picks.`);return;}
+      let side;
+      if(state.draftFormat==='snake')side=nextPickSide();
+      else side='blue';
+      if(!side){toast(state.draftFormat==='snake'?'All six picks are complete.':'Your three blind picks are complete.');return;}
+      if(state[side].length>=3){toast(`${side==='blue'?'Your':'Enemy'} team already has 3 picks.`);return;}
       if(isUnavailable(b)){toast('That Brawler is already picked or banned.');return;}
-      team.push(b.id); toast(`${b.name} added to ${state.side==='blue'?'your':'enemy'} team.`);
+      state[side].push(b.id);state.pickHistory.push({side,id:b.id});
+      const pickNumber=state.draftFormat==='snake'?state.pickHistory.length:null;
+      toast(`${b.name} added to ${side==='blue'?'your':'enemy'} team${pickNumber?` · Pick ${pickNumber}/6`:''}.`);
     }
-    renderDraftBoard();renderBrawlerPicker();renderRecommendations();
+    renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+  }
+  function renderBanList(){
+    const groups=['blue','red'].map(side=>{
+      const items=state.bans.filter(x=>x.side===side);
+      const chips=items.map(item=>{const b=state.brawlers.find(x=>String(x.id)===String(item.id));return b?`<span class="ban-chip"><img src="${safe(b.imageUrl2||b.imageUrl)}" alt="">${safe(b.name)} <button data-unban="${b.id}" aria-label="Remove ${safe(b.name)} ban" style="border:0;background:none;color:#ff9cac;padding:0 2px">×</button></span>`:''}).join('');
+      const empty=Array.from({length:Math.max(0,3-items.length)},(_,i)=>`<span class="ban-slot-empty">BAN ${items.length+i+1}</span>`).join('');
+      return `<div class="ban-team-group"><div class="ban-team-title ${side==='red'?'red':''}">${side==='blue'?'YOUR TEAM':'ENEMY TEAM'} · ${items.length}/3</div><div class="ban-slots">${chips}${empty}</div></div>`;
+    }).join('');
+    $('banList').innerHTML=groups;
   }
   function renderDraftBoard(){
-    ['blue','red'].forEach(side=>{$(`${side}Slots`).innerHTML=[0,1,2].map(i=>{const id=state[side][i],b=state.brawlers.find(x=>x.id===id);return b?`<div class="slot filled"><button class="remove" data-remove="${side}:${i}" aria-label="Remove ${safe(b.name)}">×</button><img src="${safe(b.imageUrl2||b.imageUrl)}" alt=""><strong>${safe(b.name)}</strong><small>${safe(className(b))}</small></div>`:`<button class="slot" data-slot="${side}" aria-label="Add ${side} pick"><span class="empty-plus">＋</span><strong>OPEN SLOT</strong><small>PICK ${i+1}</small></button>`}).join('')});
-    $('banList').className=state.bans.length?'':'ban-empty'; $('banList').innerHTML=state.bans.length?state.bans.map(id=>{const b=state.brawlers.find(x=>x.id===id);return b?`<span class="ban-chip"><img src="${safe(b.imageUrl2||b.imageUrl)}">${safe(b.name)} <button data-unban="${id}" style="border:0;background:none;color:#ff9cac;padding:0 2px">×</button></span>`:''}).join(''):'No bans selected.';
-    $('blueSlots').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{state.side='blue';document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));$('brawlerSearch').focus();});
-    $('redSlots').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{state.side='red';document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='red'));$('brawlerSearch').focus();});
-    document.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{const [s,i]=el.dataset.remove.split(':');state[s].splice(Number(i),1);renderDraftBoard();renderBrawlerPicker();renderRecommendations();});
+    ['blue','red'].forEach(side=>{$(`${side}Slots`).innerHTML=[0,1,2].map(i=>{const id=state[side][i],b=state.brawlers.find(x=>String(x.id)===String(id));const pickNo=nextPickNumber(side,i);return b?`<div class="slot filled"><button class="remove" data-remove="${side}:${i}" aria-label="Remove ${safe(b.name)}">×</button><img src="${safe(b.imageUrl2||b.imageUrl)}" alt=""><strong>${safe(b.name)}</strong><small>${safe(className(b))}${pickNo?` · PICK ${pickNo}`:''}</small></div>`:`<button class="slot" data-slot="${side}" aria-label="Add ${side} pick"><span class="empty-plus">＋</span><strong>OPEN SLOT</strong><small>${pickNo?`PICK ${pickNo}`:`PICK ${i+1}`}</small></button>`}).join('')});
+    $('redTeamPanel').classList.toggle('hidden',state.draftFormat==='blind');$('draftVersus').classList.toggle('hidden',state.draftFormat==='blind');
+    renderBanList();
+    document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{
+      if(state.action==='pick'&&state.draftFormat==='snake'){toast(`The next pick is ${nextPickSide()==='blue'?'your':'the enemy'} team's turn.`);return;}
+      state.side=el.dataset.slot;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side===state.side));$('brawlerSearch').focus();
+    });
+    document.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{
+      const [side,indexText]=el.dataset.remove.split(':');const index=Number(indexText);
+      let occurrence=0,historyIndex=-1;
+      for(let i=0;i<state.pickHistory.length;i++){if(state.pickHistory[i].side===side){if(occurrence===index){historyIndex=i;break;}occurrence++;}}
+      if(historyIndex>=0)state.pickHistory.splice(historyIndex,1);
+      else state[side].splice(index,1);
+      rebuildTeamsFromHistory();renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+    });
   }
-  $('clearDraft').onclick=()=>{state.blue=[];state.red=[];state.bans=[];state.action='pick';state.side='blue';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));renderDraftBoard();renderBrawlerPicker();renderRecommendations();toast('Draft reset.');};
+  function updateDraftControls(){
+    const isBan=state.action==='ban',isSnake=state.draftFormat==='snake';
+    $('firstPickControl').classList.toggle('hidden',!isSnake);
+    $('sideControlLabel').classList.toggle('hidden',!isBan);
+    $('activeSide').classList.toggle('hidden',!isBan);
+    if(isBan){
+      const count=state.bans.filter(x=>x.side===state.side).length;
+      $('draftTurnBanner').textContent=count>=3
+        ? `BAN PHASE · ${state.side==='blue'?'YOUR TEAM':'ENEMY TEAM'} BANS COMPLETE · ${state.bans.length}/6 TOTAL BANS`
+        : `BAN PHASE · ${state.side==='blue'?'YOUR TEAM':'ENEMY TEAM'} BAN ${count+1} OF 3 · ${state.bans.length}/6 TOTAL BANS`;
+    }else if(!isSnake){
+      $('draftTurnBanner').textContent=state.blue.length<3?`BLIND PICK · CHOOSE YOUR TEAM'S BRAWLERS · ${state.blue.length}/3 LOCKED · OPPONENT PICKS ARE HIDDEN`:'BLIND PICK COMPLETE · YOUR THREE PICKS ARE SET';
+    }else{
+      const next=nextPickSide();
+      if(next){const n=state.pickHistory.length+1;$('draftTurnBanner').textContent=`PICK ${n} OF 6 · ${next==='blue'?'YOUR TEAM':'ENEMY TEAM'} TO PICK · ${state.blue.length}-3 YOUR PICKS / ${state.red.length}-3 ENEMY PICKS`;}
+      else $('draftTurnBanner').textContent='DRAFT COMPLETE · ALL SIX PICKS ARE LOCKED';
+    }
+  }
+  $('clearDraft').onclick=()=>{state.blue=[];state.red=[];state.bans=[];state.pickHistory=[];state.action='ban';state.side='blue';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();toast('Draft reset.');};
   function roleWeights(modeName){
     const key=(modeName||'').toLowerCase();
     if(key.includes('gem'))return {'Controller':1,'Support':.88,'Marksman':.85,'Damage Dealer':.78,'Tank':.55,'Assassin':.6,'Artillery':.62};
@@ -353,7 +466,7 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     const a=match._teamAKeys?match._teamAKeys.includes(target):sameName(match.teamA,name);
     const b=match._teamBKeys?match._teamBKeys.includes(target):sameName(match.teamB,name);
     if(a===b)return null;
-    return {side:a?'A':'B',won:match.winner===(a?'A':'B')};
+    const side=a?'A':'B';return {side,won:match.winner===side,draw:match.winner==='D'};
   }
   function matchRecencyWeight(match){
     if(Number.isFinite(match._recencyWeight))return match._recencyWeight;
@@ -367,9 +480,10 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     return evidenceMatchRecords().map(m=>({...m,_mapKey:normalize(m.map),_modeKey:normalize(m.mode),_teamAKeys:(m.teamA||[]).map(normalize),_teamBKeys:(m.teamB||[]).map(normalize),_recencyWeight:matchRecencyWeight(m)}));
   }
   function countBrawlerResults(records,name,filterFn=()=>true){
-    let games=0,wins=0,effectiveGames=0,effectiveWins=0;
-    for(const m of records){if(!filterFn(m))continue;const result=brawlerSideResult(m,name);if(!result)continue;const weight=matchRecencyWeight(m);games++;effectiveGames+=weight;if(result.won){wins++;effectiveWins+=weight;}}
-    return {games,wins,effectiveGames,effectiveWins,rate:effectiveGames?effectiveWins/effectiveGames:.5};
+    let games=0,wins=0,losses=0,draws=0,effectiveGames=0,effectiveWins=0,effectiveLosses=0;
+    for(const m of records){if(!filterFn(m))continue;const result=brawlerSideResult(m,name);if(!result)continue;const weight=matchRecencyWeight(m);games++;effectiveGames+=weight;if(result.draw){draws++;continue;}if(result.won){wins++;effectiveWins+=weight;}else{losses++;effectiveLosses+=weight;}}
+    const decisive= wins+losses,effectiveDecisive=effectiveWins+effectiveLosses;
+    return {games,wins,losses,draws,decisive,effectiveGames,effectiveWins,effectiveLosses,effectiveDecisive,rate:effectiveDecisive?(effectiveWins+5)/(effectiveDecisive+10):.5,rawRate:decisive?wins/decisive:.5,confidence:effectiveDecisive/(effectiveDecisive+20)};
   }
   function candidateBaseline(candidateName,records,mapName,modeName,excludeEnemyName=''){
     const notFacingExcluded=m=>{
@@ -381,31 +495,43 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     const exact=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m)&&matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName));
     const mode=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m)&&matchModeKey(m)===normalize(modeName));
     const overall=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m));
-    let source=exact.games>=12?exact:mode.games>=25?mode:overall.games>=40?overall:exact.games?exact:mode.games?mode:overall;
-    const smoothing=10;
-    return {rate:(source.effectiveWins+smoothing*.5)/(source.effectiveGames+smoothing),games:source.games,effectiveGames:source.effectiveGames,scope:source===exact?'map + mode':source===mode?'mode-wide':source===overall?'all collected matches':'neutral prior'};
+    let source=exact.decisive>=12?exact:mode.decisive>=25?mode:overall.decisive>=40?overall:exact.decisive?exact:mode.decisive?mode:overall;
+    return {rate:source.rate,games:source.games,decisive:source.decisive,effectiveGames:source.effectiveGames,effectiveDecisive:source.effectiveDecisive,scope:source===exact?'map + mode':source===mode?'mode-wide':source===overall?'all collected matches':'neutral prior'};
   }
   function pairEvidence(candidateName,enemyName,records,mapName,modeName,baseline){
-    const exact={games:0,wins:0,effectiveGames:0,effectiveWins:0}, modeOther={games:0,wins:0,effectiveGames:0,effectiveWins:0}, otherModes={games:0,wins:0,effectiveGames:0,effectiveWins:0};
+    const make=()=>({games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0});
+    const exact=make(),modeOther=make(),otherModes=make();
     for(const m of records){
       const candidateResult=brawlerSideResult(m,candidateName);if(!candidateResult)continue;
       const opposingTeam=candidateResult.side==='A'?m.teamB:m.teamA;
       if(!sameName(opposingTeam,enemyName))continue;
-      const bucket=matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName)?exact:
-        matchModeKey(m)===normalize(modeName)?modeOther:otherModes;
-      const weight=matchRecencyWeight(m);bucket.games++;bucket.effectiveGames+=weight;if(candidateResult.won){bucket.wins++;bucket.effectiveWins+=weight;}
+      const bucket=matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName)?exact:matchModeKey(m)===normalize(modeName)?modeOther:otherModes;
+      const weight=matchRecencyWeight(m);bucket.games++;
+      if(candidateResult.draw){bucket.draws++;continue;}
+      if(candidateResult.won){bucket.wins++;bucket.effectiveWins+=weight;}else{bucket.losses++;bucket.effectiveLosses+=weight;}
     }
-    // Hierarchical shrinkage: other modes inform the prior, other maps in this mode
-    // refine it, and exact map+mode evidence gets the strongest weight.
-    const globalPrior=(otherModes.effectiveWins+baseline.rate*22)/(otherModes.effectiveGames+22);
-    const modePrior=(modeOther.effectiveWins+globalPrior*16)/(modeOther.effectiveGames+16);
-    const estimate=(exact.effectiveWins+modePrior*12)/(exact.effectiveGames+12);
-    const confidence=1-Math.exp(-(exact.effectiveGames/7+modeOther.effectiveGames/20+otherModes.effectiveGames/50));
+    const exactDecisive=exact.wins+exact.losses,modeDecisive=modeOther.wins+modeOther.losses,otherDecisive=otherModes.wins+otherModes.losses;
+    const globalPrior=(otherModes.effectiveWins+baseline.rate*22)/(otherModes.effectiveWins+otherModes.effectiveLosses+22);
+    const modePrior=(modeOther.effectiveWins+globalPrior*16)/(modeOther.effectiveWins+modeOther.effectiveLosses+16);
+    const effectiveWins=exact.effectiveWins+modePrior*12,effectiveDecisive=exact.effectiveWins+exact.effectiveLosses+12;
+    const estimate=effectiveWins/effectiveDecisive;
+    const confidence=1-Math.exp(-(exactDecisive/7+modeDecisive/20+otherDecisive/50));
     const fit=clamp(.5+(estimate-baseline.rate)*1.55,.15,.85);
     const total=exact.games+modeOther.games+otherModes.games;
-    return {estimate,fit,confidence,total,exactGames:exact.games,exactWins:exact.wins,modeGames:modeOther.games,modeWins:modeOther.wins,otherGames:otherModes.games,otherWins:otherModes.wins,baseline:baseline.rate};
+    return {estimate,fit,confidence,total,exactGames:exact.games,exactWins:exact.wins,exactDraws:exact.draws,modeGames:modeOther.games,modeWins:modeOther.wins,modeDraws:modeOther.draws,otherGames:otherModes.games,otherWins:otherModes.wins,otherDraws:otherModes.draws,baseline:baseline.rate};
   }
   function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+  function exactTeamEvidence(candidateName,allyNames,records,mapName,modeName){
+    if(allyNames.length<2)return {games:0,wins:0,draws:0,rate:.5,confidence:0};
+    const target=[candidateName,...allyNames].map(normalize).sort().join('|');let games=0,wins=0,draws=0,effectiveWins=0,effectiveLosses=0;
+    for(const m of records){if(matchMapKey(m)!==normalize(mapName)||matchModeKey(m)!==normalize(modeName))continue;
+      for(const [team,side] of [[m.teamA,'A'],[m.teamB,'B']]){
+        const names=[...new Set((team||[]).map(normalize))].sort().join('|');if(names!==target)continue;
+        games++;const w=matchRecencyWeight(m);if(m.winner==='D')draws++;else if(m.winner===side){wins++;effectiveWins+=w;}else effectiveLosses+=w;
+      }
+    }
+    const decisive=games-draws,eff=effectiveWins+effectiveLosses;return {games,wins,draws,rate:eff?(effectiveWins+3)/(eff+6):.5,confidence:1-Math.exp(-eff/8)};
+  }
   function empiricalStats(b, enemyIds, mapName, modeName, allyIds, records){
     const maps=records.filter(x=>matchMapKey(x)===normalize(mapName)&&matchModeKey(x)===normalize(modeName));
     const mapStats=countBrawlerResults(maps,b.name);
@@ -419,53 +545,91 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
       const combinedFit=classEstimate*(1-data.confidence)+data.fit*data.confidence;
       enemyMatchups.push({id:enemyId,name:en.name,imageUrl:en.imageUrl2||en.imageUrl, ...data,classEstimate,combinedFit});
     }
-    let synergyGames=0,synergyWins=0,synergyEffectiveGames=0,synergyEffectiveWins=0;
-    for(const allyId of allyIds){
-      const ally=state.brawlers.find(x=>String(x.id)===String(allyId));if(!ally)continue;
+    let synergyGames=0,synergyWins=0,synergyDraws=0,synergyEffectiveWins=0,synergyEffectiveLosses=0;
+    const allyNames=allyIds.map(id=>state.brawlers.find(x=>String(x.id)===String(id))?.name).filter(Boolean);
+    for(const allyName of allyNames){
       for(const m of maps){
-        const a=sameName(m.teamA,b.name)&&sameName(m.teamA,ally.name),bb=sameName(m.teamB,b.name)&&sameName(m.teamB,ally.name);
-        if(a!==bb){const won=(a&&m.winner==='A')||(bb&&m.winner==='B');const weight=matchRecencyWeight(m);synergyGames++;synergyEffectiveGames+=weight;if(won){synergyWins++;synergyEffectiveWins+=weight;}}
+        const a=sameName(m.teamA,b.name)&&sameName(m.teamA,allyName),bb=sameName(m.teamB,b.name)&&sameName(m.teamB,allyName);
+        if(a!==bb){synergyGames++;const weight=matchRecencyWeight(m);if(m.winner==='D')synergyDraws++;else if((a&&m.winner==='A')||(bb&&m.winner==='B')){synergyWins++;synergyEffectiveWins+=weight;}else synergyEffectiveLosses+=weight;}
       }
     }
+    const trio=exactTeamEvidence(b.name,allyNames,records,mapName,modeName);
     const counterGames=enemyMatchups.reduce((n,x)=>n+x.total,0);
     const counterWins=enemyMatchups.reduce((n,x)=>n+x.exactWins+x.modeWins+x.otherWins,0);
-    return {mapGames:mapStats.games,mapWins:mapStats.wins,mapEffectiveGames:mapStats.effectiveGames,mapEffectiveWins:mapStats.effectiveWins,counterGames,counterWins,synergyGames,synergyWins,synergyEffectiveGames,synergyEffectiveWins,enemyMatchups,baseline};
+    return {mapGames:mapStats.games,mapWins:mapStats.wins,mapLosses:mapStats.losses,mapDraws:mapStats.draws,mapEffectiveGames:mapStats.effectiveDecisive,mapRate:mapStats.rate,mapConfidence:mapStats.confidence,counterGames,counterWins,synergyGames,synergyWins,synergyDraws,synergyEffectiveWins,synergyEffectiveLosses,enemyMatchups,trio,baseline};
   }
   function recommendationScore(b,records){
     const mode=state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'';const weights=roleWeights(mode);const role=weights[className(b)]??.65;
-    const allies=state.blue;const enemies=state.red;let balance=.68;
+    const currentTeam=recommendationSide()||'blue';
+    const opposingTeam=currentTeam==='blue'?'red':'blue';
+    const allies=state[currentTeam];
+    const enemies=state.draftFormat==='blind'?[]:state[opposingTeam];
     const allyClasses=allies.map(id=>className(state.brawlers.find(x=>String(x.id)===String(id))||{}));
-    if(!allyClasses.includes(className(b)))balance=.9;else if(allyClasses.filter(c=>c===className(b)).length>=2)balance=.54;
-    if(allies.length===0)balance=.76;
+    let composition=.78;const classCount=allyClasses.filter(c=>c===className(b)).length;
+    if(classCount>=2)composition=.43;else if(classCount===1)composition=.67;
+    if(!allies.length)composition=.76;
+    const lacksFrontline=!allyClasses.includes('Tank');
+    const lacksControl=!allyClasses.includes('Controller');
+    if(lacksFrontline&&className(b)==='Tank'&&/ball|hot zone/i.test(mode))composition=Math.min(.98,composition+.13);
+    if(lacksControl&&className(b)==='Controller'&&/gem|hot zone/i.test(mode))composition=Math.min(.98,composition+.10);
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
     const stats=empiricalStats(b,enemies,map,mode,allies,records);
     let flexibility=.68;const c=className(b);if(['Damage Dealer','Support','Controller'].includes(c))flexibility=.82;if(c==='Assassin'||c==='Artillery')flexibility=.58;
-    const mapRate=(stats.mapEffectiveWins+5)/(stats.mapEffectiveGames+10),mapConfidence=1-Math.exp(-stats.mapEffectiveGames/24);
-    const mapSignal=stats.mapGames?(.5+(mapRate-.5)*1.3)*mapConfidence+role*(1-mapConfidence):role;
-    const synergyRate=(stats.synergyEffectiveWins+2)/(stats.synergyEffectiveGames+4),synergyConfidence=1-Math.exp(-stats.synergyEffectiveGames/10);
-    const synergySignal=stats.synergyGames?synergyRate*synergyConfidence+.5*(1-synergyConfidence):.5;
+    const mapConfidence=stats.mapConfidence;
+    const mapSignal=stats.mapGames?stats.mapRate*mapConfidence+role*(1-mapConfidence):role;
+    const synergyDecisive=stats.synergyEffectiveWins+stats.synergyEffectiveLosses;
+    const synergyRate=synergyDecisive?(stats.synergyEffectiveWins+3)/(synergyDecisive+6):.5;
+    const synergyConfidence=1-Math.exp(-synergyDecisive/10);
+    const pairSynergy=synergyRate*synergyConfidence+.5*(1-synergyConfidence);
+    const trioSignal=stats.trio.rate*stats.trio.confidence+.5*(1-stats.trio.confidence);
+    const synergySignal=stats.trio.games>=3?.65*pairSynergy+.35*trioSignal:pairSynergy;
     const counterFit=enemies.length?stats.enemyMatchups.reduce((sum,x)=>sum+x.combinedFit,0)/Math.max(1,stats.enemyMatchups.length):.5;
-    // Actual specific-opponent records progressively replace the class-only matchup prior.
     const counterConfidence=enemies.length?stats.enemyMatchups.reduce((sum,x)=>sum+x.confidence,0)/enemies.length:0;
-    const weightsTotal=.24+.13+.08+.18+.09+(enemies.length?.28:0);
-    let score=(role*.24+balance*.13+flexibility*.08+mapSignal*.18+synergySignal*.09+counterFit*(enemies.length?.28:0))/weightsTotal*100;
-    if(state.turn==='first'&&enemies.length===0)score+=flexibility*3;
-    const conf=stats.mapGames+stats.counterGames+stats.synergyGames;
-    const evidence=[stats.mapGames?`${stats.mapGames} map results`:null,stats.counterGames?`${stats.counterGames} enemy-pair results`:null,stats.synergyGames?`${stats.synergyGames} teammate-pair results`:null].filter(Boolean).join(' · ')||'No imported/collected match evidence';
-    return {score:Math.max(0,Math.min(100,Math.round(score))),role:Math.round(role*100),balance:Math.round(balance*100),counter:Math.round(counterFit*100),counterConfidence,flexibility:Math.round(flexibility*100),mapSignal:Math.round(mapSignal*100),synergySignal:Math.round(synergySignal*100),stats,evidence,conf};
+    let w={role:.16,composition:.16,flexibility:.08,map:.25,synergy:.12,counter:enemies.length?.23:0};
+    let pickNumber=state.draftFormat==='snake'?state.pickHistory.length+1:state.blue.length+1;
+    if(state.draftFormat==='snake'&&pickNumber===1){w={role:.18,composition:.16,flexibility:.18,map:.30,synergy:.12,counter:.06};}
+    else if(state.draftFormat==='snake'&&pickNumber>=5){w={role:.09,composition:.14,flexibility:.04,map:.18,synergy:.18,counter:enemies.length?.37:0};}
+    else if(!enemies.length){w={role:.19,composition:.19,flexibility:.15,map:.33,synergy:.14,counter:0};}
+    const activeTotal=Object.values(w).reduce((a,x)=>a+x,0);
+    const score=(role*w.role+composition*w.composition+flexibility*w.flexibility+mapSignal*w.map+synergySignal*w.synergy+counterFit*w.counter)/activeTotal*100;
+    const conf=stats.mapGames+stats.counterGames+stats.synergyGames+stats.trio.games;
+    const evidence=[stats.mapGames?`${stats.mapGames} map games`:null,stats.counterGames?`${stats.counterGames} enemy-pair games`:null,stats.synergyGames?`${stats.synergyGames} ally-pair games`:null,stats.trio.games?`${stats.trio.games} exact team games`:null].filter(Boolean).join(' · ')||'No imported/collected match evidence';
+    return {score:Math.max(0,Math.min(100,Math.round(score))),role:Math.round(role*100),balance:Math.round(composition*100),counter:Math.round(counterFit*100),counterConfidence,mapSignal:Math.round(mapSignal*100),synergySignal:Math.round(synergySignal*100),flexibility:Math.round(flexibility*100),stats,evidence,conf,pickNumber,currentTeam,weights:w};
+  }
+  function mapBrawlerStats(records,mapName,modeName){
+    const mapRecords=records.filter(m=>(!mapName||matchMapKey(m)===normalize(mapName))&&(!modeName||matchModeKey(m)===normalize(modeName)));
+    const buckets=new Map();
+    for(const m of mapRecords){
+      const seen=new Set();
+      for(const [side,team] of [['A',m.teamA],['B',m.teamB]])for(const name of team||[]){const key=normalize(name);if(!key||seen.has(key))continue;seen.add(key);if(!buckets.has(key))buckets.set(key,{name,games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0});const row=buckets.get(key);row.games++;const weight=matchRecencyWeight(m);if(m.winner==='D')row.draws++;else if(m.winner===side){row.wins++;row.effectiveWins+=weight;}else{row.losses++;row.effectiveLosses+=weight;}}
+    }
+    return [...buckets.values()].map(row=>{const decisive=row.wins+row.losses,eff=row.effectiveWins+row.effectiveLosses,rate=eff?(row.effectiveWins+5)/(eff+10):.5;return {...row,decisive,rate,rawRate:decisive?row.wins/decisive:.5,pickRate:mapRecords.length?row.games/mapRecords.length:0,confidence:eff/(eff+20),totalMapMatches:mapRecords.length,banThreat:rate*.76+(mapRecords.length?row.games/mapRecords.length:0)*.24};}).sort((a,b)=>b.banThreat-a.banThreat||b.games-a.games);
+  }
+  function renderBanRecommendations(records=prepareEvidenceRecords()){
+    const el=$('banRecommendations');if(!el)return;const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';const mode=state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'';
+    const top=mapBrawlerStats(records,map,mode).filter(x=>!isUnavailable({id:(brawlerByName(x.name)||{}).id})).slice(0,4);
+    const base=`<div class="enemy-report-head">Threat-based ban ideas</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. Ranked API logs do not provide a verified ban history, so these suggestions use map win rate and pick frequency—not observed ban rates.</div>`;
+    if(!top.length){el.innerHTML=base+'<div class="empty-state">No match records for this map and mode yet. Ban guidance will improve as the collector adds matches.</div>';return;}
+    const sideFull=state.bans.filter(x=>x.side===state.side).length>=3;
+    el.innerHTML=base+top.map((x,i)=>{const b=brawlerByName(x.name);const confidence=x.confidence>=.65?'higher sample':x.confidence>=.3?'growing sample':'limited sample';return `<div class="ban-rec"><img src="${safe(b?.imageUrl2||b?.imageUrl||'')}" alt=""><div><strong>${safe(x.name)} · ${Math.round(x.banThreat*100)} threat index</strong><small>${(x.rate*100).toFixed(1)}% smoothed team win rate · ${(x.pickRate*100).toFixed(1)}% match pick rate · ${x.games} matches · ${confidence}</small></div><button class="btn small" data-ban-suggest="${b?.id??''}" ${!b||state.bans.length>=6||sideFull?'disabled':''}>Ban</button></div>`;}).join('');
   }
   function matchupLine(matchup){
     if(!matchup)return '';
     if(!matchup.total)return `<div class="no-data">vs ${safe(matchup.name)}: no observed matchup records yet; class-only estimate.</div>`;
     const scopes=[];if(matchup.exactGames)scopes.push(`${matchup.exactGames} same map`);if(matchup.modeGames)scopes.push(`${matchup.modeGames} same mode, other maps`);if(matchup.otherGames)scopes.push(`${matchup.otherGames} other modes`);
-    const reliability=matchup.exactGames>=8?'strong map sample':matchup.exactGames>=3?'early map sample':matchup.modeGames>=10?'mode-level sample':'limited sample';
-    return `<div>vs ${safe(matchup.name)}: <strong>${Math.round(matchup.estimate*100)}% smoothed team win rate</strong> · ${matchup.total} opposing-pick records (${scopes.join(', ')}) · ${reliability}</div>`;
+    const reliability=matchup.exactGames>=20?'strong map sample':matchup.exactGames>=8?'useful map sample':matchup.modeGames>=10?'mode-level sample':'limited sample';
+    return `<div>vs ${safe(matchup.name)}: <strong>${Math.round(matchup.estimate*100)}% smoothed team win rate</strong> · ${matchup.total} opposing-pick matches (${scopes.join(', ')}) · ${reliability}</div>`;
   }
   function renderEnemyMatchupReport(candidates){
     const report=$('enemyMatchupReport');
-    if(!state.red.length){report.style.display='none';report.innerHTML='';return;}
+    const focusSide=recommendationSide();
+    if(!focusSide||state.draftFormat==='blind'){report.style.display='none';report.innerHTML='';return;}
+    const enemySide=focusSide==='blue'?'red':'blue';
+    const revealed=state[enemySide];
+    if(!revealed.length){report.style.display='none';report.innerHTML='';return;}
     report.style.display='block';
-    report.innerHTML=`<div class="enemy-report-head">Specific counter picks</div><div class="enemy-report-sub">Ranked separately against each revealed enemy. Match rates are your team's observed results when the candidate faced that Brawler, smoothed toward the candidate's baseline; they are not 1v1 win rates.</div>`+state.red.map(enemyId=>{
+    const focusLabel=focusSide==='blue'?'your team':'the opposing team';
+    report.innerHTML=`<div class="enemy-report-head">Specific counter picks · ${focusSide==='blue'?'YOUR NEXT PICK':'OPPONENT NEXT PICK'}</div><div class="enemy-report-sub">Ranked separately against each revealed opposing Brawler for ${focusLabel}. Match rates are observed team outcomes when the candidate faced that Brawler, not 1v1 win rates.</div>`+revealed.map(enemyId=>{
       const enemy=state.brawlers.find(x=>String(x.id)===String(enemyId));if(!enemy)return '';
       const rows=candidates.map(x=>({b:x.b,matchup:x.stats.enemyMatchups.find(y=>String(y.id)===String(enemyId))})).filter(x=>x.matchup).sort((a,b)=>b.matchup.combinedFit-a.matchup.combinedFit||b.matchup.total-a.matchup.total).slice(0,3);
       const list=rows.map((x,i)=>{
@@ -481,13 +645,21 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     const allCandidates=state.brawlers.filter(b=>!isUnavailable(b)).map(b=>({b,...recommendationScore(b,records)})).sort((a,b)=>b.score-a.score);
     const candidates=allCandidates.slice(0,5);
     const mode=state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'selected mode';const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'selected map';
-    $('recIntro').textContent=`${map} · ${mode} · ${state.blue.length} allied picks · ${state.red.length} enemy picks`;
+    const focusSide=recommendationSide();
+    const opponentSide=focusSide==='blue'?'red':'blue';
+    const allyCount=focusSide?state[focusSide].length:3;
+    const enemies=state.draftFormat==='blind'||!focusSide?0:state[opponentSide].length;
+    const focusLabel=focusSide==='blue'?'YOUR NEXT PICK':focusSide==='red'?'OPPONENT NEXT PICK':'DRAFT COMPLETE';
+    $('recIntro').textContent=`${focusLabel} · ${map} · ${mode} · ${allyCount} existing teammate picks · ${enemies} revealed opposing picks · ${state.draftFormat==='blind'?'blind format':'counter-draft format'}`;
     $('recommendationList').innerHTML=candidates.length?candidates.slice(0,3).map((x,i)=>{
       const matchupHtml=x.stats.enemyMatchups.map(matchupLine).join('');
-      return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt="${safe(x.b.name)}"><div><div class="rec-rank">#${i+1} · ${i===0?'TOP FIT':i===1?'ALTERNATIVE':'POCKET OPTION'}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(className(x.b))} · ${safe(x.evidence)}</div><div class="score-line"><span>Draft fit score</span><b>${x.score}/100</b></div><div class="scorebar"><span style="width:${x.score}%"></span></div>${matchupHtml?`<div class="enemy-lines">${matchupHtml}</div>`:''}</div></div>`;
+      const mapEvidence=x.stats.mapGames?`${(x.stats.mapRate*100).toFixed(1)}% map WR · ${x.stats.mapGames} games`:'No map sample yet';
+      const trioEvidence=x.stats.trio.games?` · ${x.stats.trio.games} exact trio games` : '';
+      return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt="${safe(x.b.name)}"><div><div class="rec-rank">#${i+1} · ${i===0?'TOP FIT':i===1?'ALTERNATIVE':'POCKET OPTION'}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(className(x.b))} · ${safe(mapEvidence)} · ${safe(x.evidence)}${safe(trioEvidence)}</div><div class="score-line"><span>Draft fit score · not a win probability</span><b>${x.score}/100</b></div><div class="scorebar"><span style="width:${x.score}%"></span></div>${matchupHtml?`<div class="enemy-lines">${matchupHtml}</div>`:''}</div></div>`;
     }).join(''):'<div class="empty-state">No available picks remain.</div>';
     renderEnemyMatchupReport(allCandidates);
-    const top=candidates[0];if(top){$('draftBreakdown').innerHTML=`<b>Why ${safe(top.b.name)} ranks first</b><div>• Mode / role fit: <b>${top.role}/100</b></div><div>• Team balance: <b>${top.balance}/100</b></div><div>• Enemy-specific counter fit: <b>${top.counter}/100</b> (${Math.round(top.counterConfidence*100)}% evidence confidence)</div><div>• Map performance signal: <b>${top.mapSignal}/100</b></div><div>• Teammate synergy: <b>${top.synergySignal}/100</b></div><div>• Match observations: <b>${top.conf}</b></div>`}
+    renderBanRecommendations(records);
+    const top=candidates[0];if(top){const seat=focusSide==='blue'?'Your team':focusSide==='red'?'Opponent':'draft complete';$('draftBreakdown').innerHTML=`<b>Why ${safe(top.b.name)} ranks first</b><div>• Next pick: <b>${safe(seat)}</b></div><div>• Mode / role fit: <b>${top.role}/100</b></div><div>• Team composition: <b>${top.balance}/100</b></div><div>• Enemy-specific counter fit: <b>${top.counter}/100</b> (${Math.round(top.counterConfidence*100)}% evidence confidence)</div><div>• Map win-rate signal: <b>${top.mapSignal}/100</b></div><div>• Teammate synergy: <b>${top.synergySignal}/100</b></div><div>• Match observations: <b>${top.conf}</b></div><div>• Pick order changes the balance of safe map picks, team synergy and specific counters.</div>`}
   }
   function renderRoster(){
     if(!state.brawlers.length)return;const q=normalize($('rosterSearch')?.value||'');const list=state.brawlers.filter(b=>!q||normalize(b.name).includes(q)||normalize(className(b)).includes(q));$('brawlerCount').textContent=`${list.length} Brawlers · current public roster feed`;
@@ -501,7 +673,12 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
   }
   function renderMaps(){
     if(!state.maps.length)return;const f=$('mapModeFilter')?.value||'All';const list=state.maps.filter(m=>f==='All'||m.gameMode?.name===f);$('mapCount').textContent=`${list.length} maps · ${f==='All'?'all available modes':f}`;
-    $('mapGrid').innerHTML=list.slice(0,180).map(m=>`<div class="map-card"><div class="map-art"><img loading="lazy" src="${safe(m.imageUrl||'')}" alt="${safe(m.name)}" onerror="this.style.opacity=.15"><span class="mode-chip">${safe(m.gameMode?.name||'Game mode')}</span></div><div class="map-info"><strong>${safe(m.name)}</strong><small>${safe(m.environment?.name||'Brawl Stars map')}</small></div></div>`).join('')||'<div class="empty-state" style="grid-column:1/-1">No maps found for this mode.</div>';
+    const records=prepareEvidenceRecords();
+    $('mapGrid').innerHTML=list.slice(0,180).map(m=>{
+      const mode=m.gameMode?.name||'';const rows=mapBrawlerStats(records,m.name,mode);const top=rows.slice(0,3);const matchCount=rows[0]?.totalMapMatches||0;
+      const best=top.length?`<div class="map-top-picks">${top.map(x=>`<span>${safe(x.name)} · ${(x.rate*100).toFixed(0)}% (${x.games})</span>`).join('')}</div>`:'<div class="map-stats-line">No collected match data for this map yet.</div>';
+      return `<div class="map-card"><div class="map-art"><img loading="lazy" src="${safe(m.imageUrl||'')}" alt="${safe(m.name)}" onerror="this.style.opacity=.15"><span class="mode-chip">${safe(mode||'Game mode')}</span></div><div class="map-info"><strong>${safe(m.name)}</strong><small>${safe(m.environment?.name||'Brawl Stars map')}</small><div class="map-stats-line"><strong>${matchCount.toLocaleString()}</strong> observed matches · map + mode evidence ${matchCount<10&&matchCount>0?'<span class="confidence-low">· small sample</span>':''}</div>${best}</div></div>`;
+    }).join('')||'<div class="empty-state" style="grid-column:1/-1">No maps found for this mode.</div>';
   }
   $('mapModeFilter').addEventListener('change',renderMaps);
   function csvParse(text){
@@ -511,31 +688,112 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
   }
   function parseMatches(text){
     const rows=csvParse(text);if(rows.length<2)throw Error('The CSV needs a header and at least one match row.');
-    const headers=rows[0].map(x=>x.trim().toLowerCase());const required=['mode','map','teama','teamb','winner','date'];const missing=required.filter(x=>!headers.includes(x));if(missing.length)throw Error('Missing columns: '+missing.join(', '));
+    const headers=rows[0].map(x=>x.trim().toLowerCase());const required=['mode','map','teama','teamb','winner','date','battletype'];const missing=required.filter(x=>!headers.includes(x));if(missing.length)throw Error('Missing columns: '+missing.join(', ')+'. CSV imports must include battleType=ranked.');
     const ix=Object.fromEntries(required.map(k=>[k,headers.indexOf(k)]));const incoming=[];let skipped=0;
-    for(const row of rows.slice(1)){if(!row.some(v=>v.trim()))continue;const teamA=row[ix.teama].split(/[|;]/).map(v=>v.trim()).filter(Boolean);const teamB=row[ix.teamb].split(/[|;]/).map(v=>v.trim()).filter(Boolean);const winner=row[ix.winner].trim().toUpperCase();const map=row[ix.map].trim(),mode=row[ix.mode].trim(),date=row[ix.date].trim();
+    for(const row of rows.slice(1)){if(!row.some(v=>v.trim()))continue;const battleType=String(row[ix.battletype]||'').trim();if(!battleType.toLowerCase().replace(/[^a-z]/g,'').includes('ranked')){skipped++;continue;}const teamA=row[ix.teama].split(/[|;]/).map(v=>v.trim()).filter(Boolean);const teamB=row[ix.teamb].split(/[|;]/).map(v=>v.trim()).filter(Boolean);const winner=row[ix.winner].trim().toUpperCase();const map=row[ix.map].trim(),mode=row[ix.mode].trim(),date=row[ix.date].trim();
       const ok=teamA.length===3&&teamB.length===3&&['A','B','D'].includes(winner);
       const known=[...teamA,...teamB].every(n=>brawlerByName(n));const uniqueTeams=new Set(teamA.map(normalize)).size===3&&new Set(teamB.map(normalize)).size===3;if(!ok||!map||!mode||!known||!uniqueTeams){skipped++;continue;}
-      incoming.push({mode,map,teamA:teamA.map(n=>brawlerByName(n).name),teamB:teamB.map(n=>brawlerByName(n).name),winner,date});
+      incoming.push({mode,map,teamA:teamA.map(n=>brawlerByName(n).name),teamB:teamB.map(n=>brawlerByName(n).name),winner,date,battleType});
     }
-    if(!incoming.length)throw Error('No valid rows found. Check team names and confirm each side has exactly 3 Brawlers.');return {incoming,skipped};
+    if(!incoming.length)throw Error('No valid Ranked rows found. Check that battleType is ranked and each side has exactly 3 valid Brawlers.');return {incoming,skipped};
   }
-  $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=parseMatches(await file.text());const seen=new Set(state.matches.map(m=>[m.mode,m.map,m.date,[...m.teamA].sort().join('|'),[...m.teamB].sort().join('|'),m.winner].join('::')));const fresh=parsed.incoming.filter(m=>!seen.has([m.mode,m.map,m.date,[...m.teamA].sort().join('|'),[...m.teamB].sort().join('|'),m.winner].join('::')));state.matches.push(...fresh);saveMatches();renderDataStats();renderRecommendations();$('importMessage').textContent=`Added ${fresh.length} new matches. Skipped ${parsed.skipped} invalid rows and ${parsed.incoming.length-fresh.length} duplicates.`;toast(`Added ${fresh.length} new match records.`);}catch(err){$('importMessage').textContent=err.message;toast(err.message);}e.target.value='';});
-  $('downloadTemplate').onclick=()=>{const csv='mode,map,teamA,teamB,winner,date\nGem Grab,Hard Rock Mine,Shelly|Gene|Max,Colt|Nita|Spike,A,2026-11-20\nKnockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='brawl-iq-match-template.csv';a.click();URL.revokeObjectURL(a.href);};
-  $('clearData').onclick=()=>{if(!confirm('Delete all imported match records stored in this browser?'))return;state.matches=[];saveMatches();renderDataStats();renderRecommendations();$('importMessage').textContent='Imported data cleared.';toast('Local match data cleared.');};
-  function makeAggregate(){const agg={};for(const m of evidenceMatchRecords()){for(const [side,team] of [['A',m.teamA],['B',m.teamB]]){for(const name of new Set(team)){const k=name;agg[k]??={games:0,wins:0};agg[k].games++;if(m.winner===side)agg[k].wins++;}}}return Object.entries(agg).map(([name,v])=>({name,...v,rate:(v.wins+5)/(v.games+10),confidence:v.games/(v.games+10)})).sort((a,b)=>b.rate-a.rate||b.games-a.games);}
-  function renderRecentMatches(){
-    const rows=[...allMatchRecords()].sort((a,b)=>String(b.date||b.battleTime||'').localeCompare(String(a.date||a.battleTime||''))).slice(0,15);
+  $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=parseMatches(await file.text());const seen=new Set(state.matches.map(m=>[m.mode,m.map,m.date,[...m.teamA].sort().join('|'),[...m.teamB].sort().join('|'),m.winner].join('::')));const fresh=parsed.incoming.filter(m=>!seen.has([m.mode,m.map,m.date,[...m.teamA].sort().join('|'),[...m.teamB].sort().join('|'),m.winner].join('::')));state.matches.push(...fresh);saveMatches();renderDataStats();renderRecommendations();renderMaps();$('importMessage').textContent=`Added ${fresh.length} new matches. Skipped ${parsed.skipped} invalid rows and ${parsed.incoming.length-fresh.length} duplicates.`;toast(`Added ${fresh.length} new match records.`);}catch(err){$('importMessage').textContent=err.message;toast(err.message);}e.target.value='';});
+  $('downloadTemplate').onclick=()=>{const csv='mode,map,teamA,teamB,winner,date,battleType\nGem Grab,Hard Rock Mine,Shelly|Gene|Max,Colt|Nita|Spike,A,2026-11-20,ranked\nKnockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21,ranked\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='brawl-iq-match-template.csv';a.click();URL.revokeObjectURL(a.href);};
+  $('clearData').onclick=()=>{if(!confirm('Delete all imported match records stored in this browser?'))return;state.matches=[];saveMatches();renderDataStats();renderRecommendations();renderMaps();$('importMessage').textContent='Imported data cleared.';toast('Local match data cleared.');};
+  function analyticsRecords(){
+    let records=evidenceMatchRecords();
+    const mode=$('statsModeFilter')?.value||'all',map=$('statsMapFilter')?.value||'all',days=Number($('statsWindow')?.value||0);
+    if(mode!=='all')records=records.filter(m=>normalize(m.mode)===normalize(mode));
+    if(map!=='all')records=records.filter(m=>normalize(m.map)===normalize(map));
+    if(days>0){const cutoff=Date.now()-days*86400000;records=records.filter(m=>{let raw=String(m.date||m.battleTime||'');if(/^\d{8}T\d{6}(?:\.\d+)?Z$/.test(raw))raw=`${raw.slice(0,4)}-${raw.slice(4,6)}-${raw.slice(6,8)}T${raw.slice(9,11)}:${raw.slice(11,13)}:${raw.slice(13,15)}Z`;const t=Date.parse(raw);return Number.isFinite(t)&&t>=cutoff;});}
+    return records;
+  }
+  function wilsonLower(wins,losses,z=1.96){const n=wins+losses;if(!n)return 0;const p=wins/n,z2=z*z;return (p+z2/(2*n)-z*Math.sqrt((p*(1-p)+z2/(4*n))/n))/(1+z2/n);}
+  function makeAggregate(records){
+    const agg={};
+    for(const m of records){
+      const weight=matchRecencyWeight(m);
+      for(const [side,team] of [['A',m.teamA],['B',m.teamB]]){
+        for(const name of new Set(team||[])){
+          const k=normalize(name);if(!k)continue;
+          agg[k]??={name,games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0};
+          const row=agg[k];row.games++;
+          if(m.winner==='D')row.draws++;
+          else if(m.winner===side){row.wins++;row.effectiveWins+=weight;}
+          else{row.losses++;row.effectiveLosses+=weight;}
+        }
+      }
+    }
+    const total=records.length;
+    return Object.values(agg).map(v=>{
+      const decisive=v.wins+v.losses,eff=v.effectiveWins+v.effectiveLosses;
+      return {...v,rate:eff?(v.effectiveWins+5)/(eff+10):.5,rawRate:decisive?v.wins/decisive:.5,pickRate:total?v.games/total:0,confidence:eff/(eff+20),lower:wilsonLower(v.wins,v.losses)};
+    }).sort((a,b)=>b.rate-a.rate||b.games-a.games);
+  }
+  function makeMapAggregate(records){
+    const groups=new Map();
+    for(const m of records){
+      const key=normalize(m.mode)+'::'+normalize(m.map);
+      if(!groups.has(key))groups.set(key,{mode:m.mode,map:m.map,matches:0,players:new Map()});
+      const group=groups.get(key);group.matches++;
+      const weight=matchRecencyWeight(m);
+      for(const [side,team] of [['A',m.teamA],['B',m.teamB]]){
+        for(const name of new Set(team||[])){
+          const k=normalize(name);if(!k)continue;
+          if(!group.players.has(k))group.players.set(k,{name,games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0});
+          const row=group.players.get(k);row.games++;
+          if(m.winner==='D')row.draws++;
+          else if(m.winner===side){row.wins++;row.effectiveWins+=weight;}
+          else{row.losses++;row.effectiveLosses+=weight;}
+        }
+      }
+    }
+    const rows=[];
+    for(const group of groups.values())for(const row of group.players.values()){
+      const decisive=row.wins+row.losses,eff=row.effectiveWins+row.effectiveLosses;
+      rows.push({...row,map:group.map,mode:group.mode,mapMatches:group.matches,rate:eff?(row.effectiveWins+5)/(eff+10):.5,rawRate:decisive?row.wins/decisive:.5,pickRate:group.matches?row.games/group.matches:0,confidence:eff/(eff+20)});
+    }
+    return rows.sort((a,b)=>normalize(a.mode).localeCompare(normalize(b.mode))||normalize(a.map).localeCompare(normalize(b.map))||b.rate-a.rate||b.games-a.games);
+  }
+  function makeMatchupAggregate(records){
+    const agg=new Map();
+    for(const m of records){
+      const weight=matchRecencyWeight(m);
+      for(const [focusTeam,enemyTeam,side] of [[m.teamA,m.teamB,'A'],[m.teamB,m.teamA,'B']]){
+        const focus=[...new Set(focusTeam||[])],enemies=[...new Set(enemyTeam||[])];
+        for(const a of focus)for(const b of enemies){
+          const key=[normalize(m.mode),normalize(m.map),normalize(a),normalize(b)].join('::');
+          if(!agg.has(key))agg.set(key,{candidate:a,opponent:b,map:m.map,mode:m.mode,games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0});
+          const row=agg.get(key);row.games++;
+          if(m.winner==='D')row.draws++;
+          else if(m.winner===side){row.wins++;row.effectiveWins+=weight;}
+          else{row.losses++;row.effectiveLosses+=weight;}
+        }
+      }
+    }
+    return [...agg.values()].map(v=>{
+      const decisive=v.wins+v.losses,eff=v.effectiveWins+v.effectiveLosses;
+      return {...v,rate:eff?(v.effectiveWins+5)/(eff+10):.5,rawRate:decisive?v.wins/decisive:.5,confidence:eff/(eff+20)};
+    }).sort((a,b)=>b.confidence-a.confidence||b.games-a.games||b.rate-a.rate);
+  }
+  function renderRecentMatches(records=evidenceMatchRecords()){
+    const rows=[...records].sort((a,b)=>String(b.date||b.battleTime||'').localeCompare(String(a.date||a.battleTime||''))).slice(0,15);
     $('recentMatches').innerHTML=rows.length?rows.map(m=>`<tr><td>${safe(shortWhen(m.date||m.battleTime))}</td><td>${safe(m.mode||'—')}</td><td>${safe(m.map||'—')}</td><td>${safe(m.battleType||'CSV import')}</td><td>${safe(m.winner==='A'?'Team A':m.winner==='B'?'Team B':'Draw')}</td><td>${safe(m.source||'CSV import')}${m.sourceTag?' · #'+safe(m.sourceTag):''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">No ranked matches yet. Start the automatic crawler or import a CSV.</td></tr>';
   }
   function renderDataStats(){
-    const records=evidenceMatchRecords();const matches=records.length;const apps=matches*6;const maps=new Set(records.map(m=>m.map)).size;const pairs=new Set();for(const m of records)for(const a of m.teamA)for(const b of m.teamB)pairs.add([a,b].sort().join('|'));
+    const records=analyticsRecords();const matches=records.length;const apps=matches*6;const maps=new Set(records.map(m=>m.map)).size;const pairs=new Set();for(const m of records)for(const a of m.teamA||[])for(const b of m.teamB||[])pairs.add(normalize(a)+'|'+normalize(b));
     $('statMatches').textContent=matches;$('dataMatches').textContent=matches;$('dataAppearances').textContent=apps;$('dataMaps').textContent=maps;$('dataMatchups').textContent=pairs.size;
-    const rows=makeAggregate();$('performanceTable').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${safe(r.name)}</b></td><td>${r.games}</td><td>${r.wins}</td><td class="${r.rate>=.5?'up':'down'}">${(r.rate*100).toFixed(1)}%</td><td>${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="5" class="empty-state">The crawler has not collected ranked matches yet. Start it to populate these statistics.</td></tr>';
-    renderRecentMatches();
+    const rows=makeAggregate(records);$('performanceTable').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${safe(r.name)}</b></td><td>${r.games}</td><td>${r.wins}</td><td>${r.draws}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td>${(r.pickRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="7" class="empty-state">The crawler has not collected ranked matches yet. Start it to populate these statistics.</td></tr>';
+    const mapRows=makeMapAggregate(records);const mapTable=[];const grouped=new Map();for(const row of mapRows){const key=normalize(row.mode)+'::'+normalize(row.map);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);}for(const list of grouped.values()){const eligible=list.filter(x=>x.games>=3);const show=(eligible.length?eligible:list).sort((a,b)=>b.rate-a.rate||b.games-a.games).slice(0,3);for(const r of show)mapTable.push(r);}
+    $('mapPerformanceTable').innerHTML=mapTable.length?mapTable.slice(0,90).map(r=>`<tr><td><b>${safe(r.map)}</b><small style="display:block;color:#8293aa">${safe(r.mode)} · ${r.mapMatches} map matches</small></td><td>${safe(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td>${(r.pickRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="7" class="empty-state">No map-specific match records in the selected filters yet.</td></tr>';
+    const matchupRows=makeMatchupAggregate(records).filter(x=>x.games>=2).slice(0,60);
+    $('matchupPerformanceTable').innerHTML=matchupRows.length?matchupRows.map(r=>`<tr><td><b>${safe(r.candidate)}</b></td><td>${safe(r.opponent)}</td><td>${safe(r.mode)}</td><td>${safe(r.map)}</td><td>${r.games}</td><td>${r.wins}</td><td>${r.draws}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="9" class="empty-state">Not enough opposing-pick records yet. Each row needs at least two matches.</td></tr>';
+    renderRecentMatches(records);
   }
 
-  $('evidenceScope').addEventListener('change',e=>{state.evidenceScope=e.target.value;renderDataStats();renderRecommendations();});
+  $('statsModeFilter').addEventListener('change',()=>{refreshStatsMapFilter();renderDataStats();});
+  $('statsMapFilter').addEventListener('change',renderDataStats);
+  $('statsWindow').addEventListener('change',renderDataStats);
   function shortWhen(value){if(!value)return '—';let v=String(value);if(/^\d{8}T\d{6}(?:\.\d+)?Z$/.test(v))v=`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}T${v.slice(9,11)}:${v.slice(11,13)}:${v.slice(13,15)}Z`;const d=new Date(v);return Number.isNaN(d.getTime())?String(value):d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
   function setCollectorMessage(message,kind=''){const el=$('collectorMessage');if(!el)return;el.textContent=message;el.className='collector-status'+(kind?' '+kind:'');}
   function setKeyMessage(message,kind=''){const el=$('keyMessage');if(!el)return;el.textContent=message;el.className='collector-status'+(kind?' '+kind:'');}
@@ -551,11 +809,11 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
       $('apiDot').className='dot live';$('apiStatus').textContent=status.host==='hosted'?'CLOUD COLLECTOR ONLINE':'LOCAL COLLECTOR ONLINE';
       if(status.apiKeyManaged){$('apiKeySetup').classList.add('hidden');$('apiKeyNote').textContent=status.apiKeyConfigured?'The site owner has configured the Supercell API key securely on the server. It is never shown to visitors.':'The site owner still needs to configure the Supercell API key in hosting settings.';}else{$('apiKeySetup').classList.remove('hidden');$('apiKeyNote').textContent='For local use, add a Supercell API key here. The key is stored in the private local config file.';}
       if(status.apiKeyConfigured)setKeyMessage(status.apiKeyManaged?'Supercell API key is configured securely by the site owner.':'API key verified and stored locally. The key is not displayed again.','good');
-      else setKeyMessage(status.apiKeyManaged?'The site owner needs to configure the Supercell API key in hosting settings.':'Add a Supercell API key to begin automatic leaderboard discovery.','');
+      else setKeyMessage(status.apiKeyManaged?'The site owner needs to configure the Supercell API key in hosting settings.':'Add a Supercell API key to find starter player tags and collect Ranked matches only.','');
       renderTrackedPlayers(playersData.players||[]);
       const sync=status.sync||{};
-      if(sync.running){const phase=sync.phase==='leaderboard'?'Seeding leaderboards':`Crawling ${sync.currentPlayer?'#'+sync.currentPlayer:'ranked battle logs'}`;setCollectorMessage(`${phase} — ${sync.playersDone||0}/${sync.playersTotal||0} player logs processed; ${Number(sync.newMatches||0).toLocaleString()} new matches and ${Number(sync.discoveredPlayers||0).toLocaleString()} new players found.`);}
-      else setCollectorMessage(sync.lastMessage||'Crawler ready. Connect your API key and start discovery.','good');
+      if(sync.running){const phase=sync.phase==='leaderboard'?'Finding starter player tags':`Crawling ${sync.currentPlayer?'#'+sync.currentPlayer:'ranked battle logs'}`;setCollectorMessage(`${phase} — ${sync.playersDone||0}/${sync.playersTotal||0} player logs processed; ${Number(sync.newMatches||0).toLocaleString()} new matches and ${Number(sync.discoveredPlayers||0).toLocaleString()} new players found.`);}
+      else setCollectorMessage(sync.lastMessage||'Ranked-only crawler ready. Connect your API key to start discovery.','good');
       renderDataStats();renderRecommendations();
     }catch(err){
       $('apiDot').className='dot off';$('apiStatus').textContent='SERVER OFFLINE';
@@ -574,7 +832,7 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
     catch(err){setKeyMessage(err.message,'error');}finally{$('saveApiKey').disabled=false;}
   };
   $('syncNow').onclick=async()=>{
-    $('syncNow').disabled=true;setCollectorMessage('Starting leaderboard seeding and automatic player discovery…');
+    $('syncNow').disabled=true;setCollectorMessage('Finding starter player tags; scanning Ranked battle logs only…');
     try{const r=await collectorRequest('/crawl/start',{method:'POST',body:'{}'});setCollectorMessage(r.message||'Ranked crawler started.');toast('BRAWL IQ crawler started.');await refreshCollector();}
     catch(err){setCollectorMessage(err.message,'error');}finally{$('syncNow').disabled=false;}
   };
@@ -584,8 +842,9 @@ Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
   refreshCollector(true);setInterval(()=>refreshCollector(false),12000);
 
   // Draft board event delegation for buttons added during render.
-  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;state.bans=state.bans.filter(id=>id!==Number(b.dataset.unban));renderDraftBoard();renderBrawlerPicker();renderRecommendations();});
-  loadMatches();renderDataStats();loadGameData();
+  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;state.bans=state.bans.filter(item=>String(item.id)!==String(b.dataset.unban));renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();});
+  $('banRecommendations').addEventListener('click',e=>{const b=e.target.closest('[data-ban-suggest]');if(!b||b.disabled)return;const candidate=state.brawlers.find(x=>String(x.id)===String(b.dataset.banSuggest));if(!candidate)return;state.action='ban';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));updateDraftControls();addToDraft(candidate);});
+  loadMatches();renderDataStats();updateDraftControls();loadGameData();
 })();
 </script>
 </body>

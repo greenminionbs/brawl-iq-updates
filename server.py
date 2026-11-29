@@ -62,7 +62,7 @@ SYNC_STATE: dict[str, Any] = {
     "seededPlayers": 0,
     "queueSize": 0,
     "phase": "idle",
-    "lastMessage": "Crawler is ready. Connect your API key to seed the leaderboard.",
+    "lastMessage": "Crawler is ready. Player rankings are used only to find starter tags; only Ranked matches are saved.",
 }
 
 
@@ -254,6 +254,9 @@ def init_db() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_mode_map ON matches(mode, map)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_battle_time ON matches(battle_time)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_players_queue ON tracked_players(discovery_depth, next_sync_at, last_sync)")
+        # Ranked-only policy: clean any legacy non-Ranked rows from earlier builds.
+        # This never removes a row whose battle_type explicitly identifies Ranked.
+        conn.execute("DELETE FROM matches WHERE lower(trim(battle_type)) NOT LIKE '%ranked%'")
 
 
 def normalized_tag(value: str) -> str:
@@ -354,7 +357,12 @@ def make_match_id(battle_time: str, mode: str, map_name: str, teams: list[list[d
 
 
 def extract_match(item: dict[str, Any], source_tag: str) -> dict[str, Any] | None:
-    """Parse only completed, standard 3v3 Ranked matches from a player's battle log."""
+    """Return a completed 3v3 Ranked match, or None for ladder and every other battle type.
+
+    Player ranking endpoints are used only as a source of starting player tags. They are
+    not match data. Only entries whose battle.type explicitly contains "ranked" pass
+    this gate; non-Ranked entries are discarded before discovery or database writes.
+    """
     event = item.get("event") or {}
     battle = item.get("battle") or {}
     raw_type = str(battle.get("type") or battle.get("battleType") or "").strip()
@@ -569,7 +577,7 @@ def run_crawl_cycle() -> dict[str, Any]:
                 "currentPlayer": None, "playersDone": 0, "playersTotal": 0,
                 "newMatches": 0, "scanned": 0, "discoveredPlayers": 0,
                 "seededPlayers": 0, "phase": "leaderboard",
-                "lastMessage": "Seeding the crawler from ranked leaderboards…",
+                "lastMessage": "Finding starter player tags from player rankings; match collection remains Ranked-only…",
             })
         seed = leaderboard_seed(api_key)
         with SYNC_STATE_LOCK:
@@ -630,7 +638,7 @@ def run_crawl_cycle() -> dict[str, Any]:
             player_count = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
             match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
             due_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE next_sync_at IS NULL OR next_sync_at <= ?", (utc_now(),)).fetchone()[0]
-        summary = f"Crawl cycle complete: {total_new:,} new ranked matches; discovered {total_discovered:,} new players; {due_count:,} players remain due."
+        summary = f"Ranked-only crawl complete: {total_new:,} new Ranked matches; discovered {total_discovered:,} new players; {due_count:,} players remain due."
         if errors:
             summary += f" {len(errors)} player request(s) failed."
         with SYNC_STATE_LOCK:
@@ -1085,7 +1093,7 @@ const base={base};const form=document.getElementById('login');const message=docu
                 if not launch_crawl():
                     self._send_json({"ok": True, "started": False, "message": "A crawl is already running."}, 409)
                 else:
-                    self._send_json({"ok": True, "started": True, "message": "Ranked leaderboard crawl started. Players are discovered automatically from match logs."}, 202)
+                    self._send_json({"ok": True, "started": True, "message": "Ranked-only match scan started. Player rankings are used only to find starting tags; ladder and other non-Ranked battles are discarded."}, 202)
                 return
             if path == "/api/settings":
                 config = load_config()
