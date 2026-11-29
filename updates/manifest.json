@@ -1,8 +1,9 @@
 {
-  "version": "2.4.1",
-  "notes": "Fixes the Data Lab analytics DOM crash, restores performance/map/matchup/recent-match tables, and prevents dashboard rendering errors from being reported as a server outage. No backend or local data changes.",
+  "version": "2.6.0",
+  "notes": "BotDrafts-inspired draft workflow: dedicated Stats and Match History tabs, map-specific Brawler appearances and win-rate evidence, sortable Brawler picker, clickable best-pick recommendations with reasons, and Ranked performance in Brawler profiles. Keeps the app's existing six-mode/current map-pool restrictions and does not invent historical pick/ban order.",
   "files": {
-    "index.html": "75579ee958ae0172ba39f3ac51ed2621b8993a41ed6766093f97022bcc9458d2",
-    "VERSION": "6d850e3ac42d0dd06bfdcce9151c1e6b40f4cf5272778f63eececea27c78f0b6"
+    "index.html": "b61e341474ae5f55e234b2e5f9fcf50ed2dbb78d777e0ea6b05ef61c0a769898",
+    "server.py": "fa87d6509571fe9d484f823aef29eb04bb27f899533687410436e16d2aeee7af",
+    "VERSION": "6693435eadb673dda297a0652d241e293e361200bc40db949cf2501d18dd01ee"
   }
 }
