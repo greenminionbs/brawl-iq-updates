@@ -1019,6 +1019,29 @@ const base={base};const form=document.getElementById('login');const message=docu
                 "host": "hosted" if PUBLIC_MODE else "local",
             })
             return
+        if path == "/api/player-brawlers":
+            try:
+                params = urllib.parse.parse_qs(parsed.query)
+                tag = normalized_tag((params.get("tag") or [""])[0])
+                key = self._require_key()
+                encoded = urllib.parse.quote("#" + tag, safe="")
+                profile = official_get(f"/players/{encoded}", key)
+                if not isinstance(profile, dict):
+                    raise ApiError("Supercell returned an invalid player profile.", 502)
+                raw_brawlers = profile.get("brawlers", [])
+                brawlers = []
+                for item in raw_brawlers if isinstance(raw_brawlers, list) else []:
+                    if not isinstance(item, dict) or not item.get("name"):
+                        continue
+                    try:
+                        power = int(item.get("power") or 0)
+                    except (TypeError, ValueError):
+                        power = 0
+                    brawlers.append({"name": str(item["name"]), "power": power})
+                self._send_json({"player": {"name": str(profile.get("name") or "Player"), "tag": tag}, "brawlers": brawlers, "stored": False})
+            except (ApiError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, getattr(exc, "status", 400))
+            return
         if path == "/api/players":
             with DB_LOCK, database() as conn:
                 rows = conn.execute("SELECT * FROM tracked_players ORDER BY discovery_depth ASC, added_at DESC LIMIT 30").fetchall()
