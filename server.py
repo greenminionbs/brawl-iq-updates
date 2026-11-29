@@ -62,7 +62,7 @@ SYNC_STATE: dict[str, Any] = {
     "seededPlayers": 0,
     "queueSize": 0,
     "phase": "idle",
-    "lastMessage": "Crawler is ready. Player rankings are used only to find starter tags; only Ranked matches are saved.",
+    "lastMessage": "Crawler is ready. Top global/US player rankings seed a high-lobby-biased crawl; only Ranked matches are saved.",
 }
 
 
@@ -223,7 +223,10 @@ def init_db() -> None:
                 discovery_depth INTEGER NOT NULL DEFAULT 0,
                 discovered_from TEXT,
                 is_seed INTEGER NOT NULL DEFAULT 0,
-                next_sync_at TEXT
+                next_sync_at TEXT,
+                rank_name TEXT,
+                rank_tier INTEGER,
+                ranked_elo INTEGER
             )
         """)
         # Migrate databases created by earlier BRAWL IQ builds without deleting data.
@@ -233,6 +236,9 @@ def init_db() -> None:
             "discovered_from": "TEXT",
             "is_seed": "INTEGER NOT NULL DEFAULT 0",
             "next_sync_at": "TEXT",
+            "rank_name": "TEXT",
+            "rank_tier": "INTEGER",
+            "ranked_elo": "INTEGER",
         }
         for column, declaration in migrations.items():
             if column not in columns:
@@ -248,15 +254,33 @@ def init_db() -> None:
                 team_b_json TEXT NOT NULL,
                 winner TEXT NOT NULL CHECK (winner IN ('A','B','D')),
                 source_tag TEXT NOT NULL,
-                imported_at TEXT NOT NULL
+                imported_at TEXT NOT NULL,
+                rank_tier INTEGER,
+                rank_bracket TEXT
+            )
+        """)
+        match_columns = {row[1] for row in conn.execute("PRAGMA table_info(matches)").fetchall()}
+        if "rank_tier" not in match_columns:
+            conn.execute("ALTER TABLE matches ADD COLUMN rank_tier INTEGER")
+        if "rank_bracket" not in match_columns:
+            conn.execute("ALTER TABLE matches ADD COLUMN rank_bracket TEXT")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS player_rank_cache (
+                tag TEXT PRIMARY KEY,
+                rank_name TEXT NOT NULL,
+                rank_tier INTEGER NOT NULL,
+                ranked_elo INTEGER,
+                fetched_at TEXT NOT NULL
             )
         """)
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_mode_map ON matches(mode, map)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_battle_time ON matches(battle_time)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_rank_tier ON matches(rank_tier)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_players_queue ON tracked_players(discovery_depth, next_sync_at, last_sync)")
-        # Ranked-only policy: clean any legacy non-Ranked rows from earlier builds.
-        # This never removes a row whose battle_type explicitly identifies Ranked.
+        # Keep only verified Mythic+ Ranked evidence. Legacy rows without verified
+        # player rank snapshots cannot be safely included in elite-lobby analytics.
         conn.execute("DELETE FROM matches WHERE lower(trim(battle_type)) NOT LIKE '%ranked%'")
+        conn.execute("DELETE FROM matches WHERE lower(replace(mode,' ','')) NOT IN ('gemgrab','brawlball','knockout','bounty','hotzone','heist')")
 
 
 def normalized_tag(value: str) -> str:
@@ -356,6 +380,70 @@ def make_match_id(battle_time: str, mode: str, map_name: str, teams: list[list[d
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+RANK_TIER = {"bronze": 1, "silver": 2, "gold": 3, "diamond": 4, "mythic": 5, "legendary": 6, "masters": 7, "master": 7, "pro": 8}
+RANK_NAMES = {1: "Bronze", 2: "Silver", 3: "Gold", 4: "Diamond", 5: "Mythic", 6: "Legendary", 7: "Masters", 8: "Pro"}
+RANK_CACHE_HOURS = 12
+RANKED_MODE_NAMES = {"gem grab", "brawl ball", "knockout", "bounty", "hot zone", "heist"}
+
+
+def parse_rank_tier(profile: dict[str, Any]) -> tuple[str, int, int | None]:
+    """Read the official profile's current Ranked tier/score; never infer from trophies."""
+    raw_name = str(profile.get("rankedRankName") or profile.get("rankName") or "").strip()
+    raw_elo = profile.get("rankedElo")
+    try:
+        elo = int(raw_elo) if raw_elo is not None else None
+    except (TypeError, ValueError):
+        elo = None
+    key = re.sub(r"[^a-z]", "", raw_name.lower())
+    tier = next((value for name, value in RANK_TIER.items() if key.startswith(name)), 0)
+    if not tier and elo is not None:
+        # Current season score bands; name takes precedence when supplied.
+        if elo >= 11250: tier = 8
+        elif elo >= 8500: tier = 7
+        elif elo >= 6000: tier = 6
+        elif elo >= 4500: tier = 5
+        elif elo >= 3000: tier = 4
+        elif elo >= 1500: tier = 3
+        elif elo >= 750: tier = 2
+        elif elo >= 0: tier = 1
+    return (RANK_NAMES.get(tier, raw_name or "Unranked/unknown"), tier, elo)
+
+
+def player_rank_info(tag: str, api_key: str, force: bool = False) -> dict[str, Any]:
+    """Cache each player's official Ranked profile so six-player match medians are practical."""
+    with DB_LOCK, database() as conn:
+        row = conn.execute("SELECT * FROM player_rank_cache WHERE tag=?", (tag,)).fetchone()
+    if row and not force:
+        try:
+            age = datetime.now(timezone.utc) - datetime.fromisoformat(str(row["fetched_at"]).replace("Z", "+00:00"))
+            if age < timedelta(hours=RANK_CACHE_HOURS):
+                with DB_LOCK, database() as conn:
+                    conn.execute("UPDATE tracked_players SET rank_name=?,rank_tier=?,ranked_elo=? WHERE tag=?",
+                                 (row["rank_name"], row["rank_tier"], row["ranked_elo"], tag))
+                return {"tag": tag, "rankName": row["rank_name"], "rankTier": int(row["rank_tier"]), "rankedElo": row["ranked_elo"]}
+        except ValueError:
+            pass
+    encoded = urllib.parse.quote("#" + tag, safe="")
+    profile = official_get(f"/players/{encoded}", api_key)
+    rank_name, rank_tier, elo = parse_rank_tier(profile if isinstance(profile, dict) else {})
+    with DB_LOCK, database() as conn:
+        conn.execute("""INSERT INTO player_rank_cache(tag,rank_name,rank_tier,ranked_elo,fetched_at)
+                       VALUES(?,?,?,?,?) ON CONFLICT(tag) DO UPDATE SET rank_name=excluded.rank_name,
+                       rank_tier=excluded.rank_tier,ranked_elo=excluded.ranked_elo,fetched_at=excluded.fetched_at""",
+                     (tag, rank_name, rank_tier, elo, utc_now()))
+        conn.execute("UPDATE tracked_players SET rank_name=?,rank_tier=?,ranked_elo=? WHERE tag=?",
+                     (rank_name, rank_tier, elo, tag))
+    time.sleep(0.12)
+    return {"tag": tag, "rankName": rank_name, "rankTier": rank_tier, "rankedElo": elo}
+
+
+def median_rank_tier(infos: list[dict[str, Any]]) -> int:
+    tiers = sorted(int(x.get("rankTier") or 0) for x in infos)
+    if len(tiers) != 6 or tiers[0] < 1:
+        return 0
+    return int((tiers[2] + tiers[3]) / 2)
+
+
 def extract_match(item: dict[str, Any], source_tag: str) -> dict[str, Any] | None:
     """Return a completed 3v3 Ranked match, or None for ladder and every other battle type.
 
@@ -414,6 +502,8 @@ def extract_match(item: dict[str, Any], source_tag: str) -> dict[str, Any] | Non
     if not battle_time or not map_name or not raw_mode:
         return None
     mode = display_mode(raw_mode)
+    if mode.lower() not in RANKED_MODE_NAMES:
+        return None
     match_id = make_match_id(battle_time, mode, map_name, teams)
     return {
         "match_id": match_id,
@@ -436,18 +526,19 @@ def add_discovered_player(conn: sqlite3.Connection, player: dict[str, Any], pare
     name = str(player.get("name") or tag).strip()[:80] or tag
     cur = conn.execute(
         """INSERT OR IGNORE INTO tracked_players
-           (tag,name,added_at,discovery_depth,discovered_from,is_seed)
-           VALUES(?,?,?,?,?,0)""",
-        (tag, name, utc_now(), depth, parent_tag),
+           (tag,name,added_at,discovery_depth,discovered_from,is_seed,rank_name,rank_tier,ranked_elo)
+           VALUES(?,?,?,?,?,0,?,?,?)""",
+        (tag, name, utc_now(), depth, parent_tag, player.get("rankName"), player.get("rankTier"), player.get("rankedElo")),
     )
     inserted = cur.rowcount > 0
     if not inserted:
         conn.execute(
             """UPDATE tracked_players
                SET name=CASE WHEN name='' OR name=tag THEN ? ELSE name END,
-                   discovery_depth=MIN(discovery_depth, ?)
+                   discovery_depth=MIN(discovery_depth, ?),
+                   rank_name=COALESCE(?,rank_name),rank_tier=COALESCE(?,rank_tier),ranked_elo=COALESCE(?,ranked_elo)
                WHERE tag=?""",
-            (name, depth, tag),
+            (name, depth, player.get("rankName"), player.get("rankTier"), player.get("rankedElo"), tag),
         )
     return inserted
 
@@ -515,6 +606,15 @@ def leaderboard_seed(api_key: str, force: bool = False) -> dict[str, Any]:
 
 
 def sync_player_data(tag: str, api_key: str) -> dict[str, Any]:
+    # Only crawl players whose current official Ranked profile is Mythic or higher.
+    source_rank = player_rank_info(tag, api_key)
+    if int(source_rank.get("rankTier") or 0) < 5:
+        next_sync = (datetime.now(timezone.utc) + timedelta(hours=12)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with DB_LOCK, database() as conn:
+            conn.execute("UPDATE tracked_players SET rank_name=?,rank_tier=?,ranked_elo=?,last_sync=?,next_sync_at=?,last_error=NULL WHERE tag=?",
+                         (source_rank.get("rankName"), source_rank.get("rankTier"), source_rank.get("rankedElo"), utc_now(), next_sync, tag))
+        return {"tag": tag, "scanned": 0, "eligible": 0, "newMatches": 0, "discoveredPlayers": 0, "skippedTier": source_rank.get("rankName")}
+
     encoded_tag = urllib.parse.quote("#" + tag, safe="")
     payload = official_get(f"/players/{encoded_tag}/battlelog", api_key)
     items = payload.get("items", []) if isinstance(payload, dict) else payload
@@ -524,44 +624,66 @@ def sync_player_data(tag: str, api_key: str) -> dict[str, Any]:
     with DB_LOCK, database() as conn:
         row = conn.execute("SELECT discovery_depth FROM tracked_players WHERE tag=?", (tag,)).fetchone()
     parent_depth = int(row["discovery_depth"]) if row else 0
-    new_count = 0
-    eligible = 0
-    discovered = 0
-    scanned = len(items)
-    with DB_LOCK, database() as conn:
-        for item in items:
-            if not isinstance(item, dict):
-                continue
-            try:
-                match = extract_match(item, tag)
-            except ValueError:
-                match = None
-            if not match:
-                continue
-            eligible += 1
+    new_count = eligible = discovered = scanned = 0
+    for item in items:
+        scanned += 1
+        if not isinstance(item, dict):
+            continue
+        try:
+            match = extract_match(item, tag)
+        except ValueError:
+            match = None
+        if not match:
+            continue
+        # Get current official Ranked tier for all six participants. The cache avoids
+        # repeated profile calls as the same players appear in multiple battle logs.
+        rank_infos = []
+        rank_by_tag = {}
+        try:
             for team in match["teams"]:
                 for player in team:
-                    if player["tag"] != tag:
+                    info = player_rank_info(player["tag"], api_key)
+                    rank_infos.append(info)
+                    rank_by_tag[player["tag"]] = info
+        except ApiError as exc:
+            # Missing rank metadata is not treated as elite evidence. Authentication
+            # and rate-limit errors must escape so the crawler can pause/retry cleanly.
+            if exc.status in (401, 403, 429):
+                raise
+            continue
+        median_tier = median_rank_tier(rank_infos)
+        if median_tier < 5:
+            continue
+        match["rank_tier"] = median_tier
+        match["rank_bracket"] = RANK_NAMES.get(median_tier, "Mythic")
+        eligible += 1
+        with DB_LOCK, database() as conn:
+            for team in match["teams"]:
+                for player in team:
+                    info = rank_by_tag[player["tag"]]
+                    if int(info.get("rankTier") or 0) >= 5 and player["tag"] != tag:
+                        player["rankName"] = info["rankName"]
+                        player["rankTier"] = info["rankTier"]
+                        player["rankedElo"] = info.get("rankedElo")
                         if add_discovered_player(conn, player, tag, parent_depth + 1):
                             discovered += 1
             cur = conn.execute(
                 """INSERT OR IGNORE INTO matches
-                   (match_id,battle_time,mode,map,battle_type,team_a_json,team_b_json,winner,source_tag,imported_at)
-                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                (
-                    match["match_id"], match["battle_time"], match["mode"], match["map"],
-                    match["battle_type"], json.dumps(match["team_a"]), json.dumps(match["team_b"]),
-                    match["winner"], tag, utc_now(),
-                ),
+                   (match_id,battle_time,mode,map,battle_type,team_a_json,team_b_json,winner,source_tag,imported_at,rank_tier,rank_bracket)
+                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (match["match_id"], match["battle_time"], match["mode"], match["map"], match["battle_type"],
+                 json.dumps(match["team_a"]), json.dumps(match["team_b"]), match["winner"], tag, utc_now(),
+                 median_tier, match["rank_bracket"]),
             )
             new_count += max(cur.rowcount, 0)
-        now = datetime.now(timezone.utc)
-        next_sync = (now + timedelta(hours=PLAYER_REFRESH_HOURS)).isoformat(timespec="seconds").replace("+00:00", "Z")
-        conn.execute(
-            "UPDATE tracked_players SET last_sync=?, next_sync_at=?, last_error=NULL, matches_added=matches_added+? WHERE tag=?",
-            (utc_now(), next_sync, new_count, tag),
-        )
-    return {"tag": tag, "scanned": scanned, "eligible": eligible, "newMatches": new_count, "discoveredPlayers": discovered}
+
+    now = datetime.now(timezone.utc)
+    next_sync = (now + timedelta(hours=PLAYER_REFRESH_HOURS)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    with DB_LOCK, database() as conn:
+        conn.execute("UPDATE tracked_players SET last_sync=?,next_sync_at=?,last_error=NULL,matches_added=matches_added+? WHERE tag=?",
+                     (utc_now(), next_sync, new_count, tag))
+    return {"tag": tag, "scanned": scanned, "eligible": eligible, "newMatches": new_count, "discoveredPlayers": discovered,
+            "sourceRank": source_rank.get("rankName")}
 
 
 def run_crawl_cycle() -> dict[str, Any]:
@@ -577,7 +699,7 @@ def run_crawl_cycle() -> dict[str, Any]:
                 "currentPlayer": None, "playersDone": 0, "playersTotal": 0,
                 "newMatches": 0, "scanned": 0, "discoveredPlayers": 0,
                 "seededPlayers": 0, "phase": "leaderboard",
-                "lastMessage": "Finding starter player tags from player rankings; match collection remains Ranked-only…",
+                "lastMessage": "Seeding from top global/US player leaderboards, then expanding through Ranked matches only…",
             })
         seed = leaderboard_seed(api_key)
         with SYNC_STATE_LOCK:
@@ -603,7 +725,7 @@ def run_crawl_cycle() -> dict[str, Any]:
         with SYNC_STATE_LOCK:
             SYNC_STATE["playersTotal"] = len(tags)
             SYNC_STATE["queueSize"] = queue_total
-            SYNC_STATE["lastMessage"] = f"Crawler found {total_players:,} players and {queue_total:,} due in the queue. Processing up to {len(tags)} this cycle."
+            SYNC_STATE["lastMessage"] = f"Crawler found {total_players:,} starter/discovered tags; current Ranked profile tier is checked before battle logs. Processing up to {len(tags)} this cycle."
 
         total_new = total_scanned = total_discovered = 0
         errors = []
@@ -636,9 +758,9 @@ def run_crawl_cycle() -> dict[str, Any]:
 
         with DB_LOCK, database() as conn:
             player_count = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
-            match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
+            match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5").fetchone()[0]
             due_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE next_sync_at IS NULL OR next_sync_at <= ?", (utc_now(),)).fetchone()[0]
-        summary = f"Ranked-only crawl complete: {total_new:,} new Ranked matches; discovered {total_discovered:,} new players; {due_count:,} players remain due."
+        summary = f"Elite Ranked crawl complete: {total_new:,} Mythic+ Ranked matches; discovered {total_discovered:,} Mythic+ players; {due_count:,} players remain due."
         if errors:
             summary += f" {len(errors)} player request(s) failed."
         with SYNC_STATE_LOCK:
@@ -701,6 +823,7 @@ def json_safe_player(row: sqlite3.Row) -> dict[str, Any]:
         "matchesAdded": row["matches_added"], "discoveryDepth": row["discovery_depth"],
         "discoveredFrom": row["discovered_from"], "isSeed": bool(row["is_seed"]),
         "nextSyncAt": row["next_sync_at"],
+        "rankName": row["rank_name"], "rankTier": row["rank_tier"], "rankedElo": row["ranked_elo"],
     }
 
 
@@ -874,7 +997,7 @@ const base={base};const form=document.getElementById('login');const message=docu
             with DB_LOCK, database() as conn:
                 player_count = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
                 seed_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE is_seed=1").fetchone()[0]
-                match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
+                match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5").fetchone()[0]
                 latest = conn.execute("SELECT MAX(last_sync) FROM tracked_players").fetchone()[0]
                 queue_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE next_sync_at IS NULL OR next_sync_at <= ?", (utc_now(),)).fetchone()[0]
             with SYNC_STATE_LOCK:
@@ -908,8 +1031,8 @@ const base={base};const form=document.getElementById('login');const message=docu
             except ValueError:
                 limit = 5000
             with DB_LOCK, database() as conn:
-                total = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
-                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' ORDER BY battle_time DESC LIMIT ?", (limit,)).fetchall()
+                total = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5").fetchone()[0]
+                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5 ORDER BY battle_time DESC LIMIT ?", (limit,)).fetchall()
             matches = []
             for row in rows:
                 matches.append({
@@ -917,20 +1040,21 @@ const base={base};const form=document.getElementById('login');const message=docu
                     "mode": row["mode"], "map": row["map"], "battleType": row["battle_type"],
                     "teamA": json.loads(row["team_a_json"]), "teamB": json.loads(row["team_b_json"]),
                     "winner": row["winner"], "source": "Supercell API", "sourceTag": row["source_tag"],
+                    "rankTier": row["rank_tier"], "rankBracket": row["rank_bracket"],
                 })
             self._send_json({"matches": matches, "total": total, "returned": len(matches)})
             return
         if path == "/api/export.csv":
             with DB_LOCK, database() as conn:
-                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' ORDER BY battle_time DESC").fetchall()
+                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5 ORDER BY battle_time DESC").fetchall()
             output = io.StringIO()
             writer = csv.writer(output)
-            writer.writerow(["mode", "map", "teamA", "teamB", "winner", "date", "battleType", "sourceTag", "matchId"])
+            writer.writerow(["mode", "map", "teamA", "teamB", "winner", "date", "battleType", "rankBracket", "rankTier", "sourceTag", "matchId"])
             for row in rows:
                 writer.writerow([
                     row["mode"], row["map"], "|".join(json.loads(row["team_a_json"])),
                     "|".join(json.loads(row["team_b_json"])), row["winner"], row["battle_time"],
-                    row["battle_type"], row["source_tag"], row["match_id"],
+                    row["battle_type"], row["rank_bracket"], row["rank_tier"], row["source_tag"], row["match_id"],
                 ])
             data = output.getvalue().encode("utf-8-sig")
             self.send_response(200)
@@ -1093,7 +1217,7 @@ const base={base};const form=document.getElementById('login');const message=docu
                 if not launch_crawl():
                     self._send_json({"ok": True, "started": False, "message": "A crawl is already running."}, 409)
                 else:
-                    self._send_json({"ok": True, "started": True, "message": "Ranked-only match scan started. Player rankings are used only to find starting tags; ladder and other non-Ranked battles are discarded."}, 202)
+                    self._send_json({"ok": True, "started": True, "message": "Mythic+ Ranked scan started. Official player profiles are checked; non-Ranked, non-Ranked-mode, and below-Mythic records are excluded."}, 202)
                 return
             if path == "/api/settings":
                 config = load_config()
