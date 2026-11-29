@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from contextlib import contextmanager
 import hashlib
+from html.parser import HTMLParser
 import hmac
 import http.cookies
 import io
@@ -384,6 +385,33 @@ def init_db() -> None:
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_battle_time ON matches(battle_time)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_rank_tier ON matches(rank_tier)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_players_queue ON tracked_players(discovery_depth, next_sync_at, last_sync)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pro_roster (
+                tag TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                team TEXT NOT NULL DEFAULT '',
+                added_at TEXT NOT NULL,
+                last_profile_check TEXT
+            )
+        """)
+        pro_cols = {row[1] for row in conn.execute("PRAGMA table_info(pro_roster)").fetchall()}
+        if "last_pro_sync" not in pro_cols:
+            conn.execute("ALTER TABLE pro_roster ADD COLUMN last_pro_sync TEXT")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pro_matches (
+                match_id TEXT PRIMARY KEY, source_type TEXT NOT NULL, battle_time TEXT NOT NULL,
+                mode TEXT NOT NULL, map TEXT NOT NULL, battle_type TEXT NOT NULL,
+                team_a_json TEXT NOT NULL, team_b_json TEXT NOT NULL, winner TEXT NOT NULL,
+                source_tag TEXT NOT NULL, imported_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_pro_matches_source_date ON pro_matches(source_type,battle_time)")
+        conn.execute("""CREATE TABLE IF NOT EXISTS bsc_public_crawls (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, source_url TEXT NOT NULL, fetched_at TEXT NOT NULL,
+            http_status INTEGER NOT NULL, page_title TEXT NOT NULL DEFAULT '', event_links_json TEXT NOT NULL DEFAULT '[]',
+            structured_blocks INTEGER NOT NULL DEFAULT 0, page_hash TEXT NOT NULL, note TEXT NOT NULL DEFAULT ''
+        )""")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_bsc_crawls_date ON bsc_public_crawls(fetched_at)")
         # Keep only verified Mythic+ Ranked evidence. Legacy rows without verified
         # player rank snapshots cannot be safely included in elite-lobby analytics.
         conn.execute("DELETE FROM matches WHERE lower(trim(battle_type)) NOT LIKE '%ranked%'")
@@ -491,6 +519,23 @@ RANK_TIER = {"bronze": 1, "silver": 2, "gold": 3, "diamond": 4, "mythic": 5, "le
 RANK_NAMES = {1: "Bronze", 2: "Silver", 3: "Gold", 4: "Diamond", 5: "Mythic", 6: "Legendary", 7: "Masters", 8: "Pro"}
 RANK_CACHE_HOURS = 12
 RANKED_MODE_NAMES = {"gem grab", "brawl ball", "knockout", "bounty", "hot zone", "heist"}
+# Season 51 (started 2026-11-19). Only these 24 maps are allowed into
+# the general Ranked recommendation dataset. Update this list when the official
+# Ranked season pool changes; the public Supercell API does not expose a Ranked-pool endpoint.
+RANKED_SEASON_LABEL = "Season 51"
+RANKED_MAP_POOL = {
+    "gem grab": {"double swoosh", "gem fort", "hard rock mine", "undermine"},
+    "heist": {"bridge too far", "hot potato", "kaboom canyon", "safe zone"},
+    "bounty": {"dry season", "hideout", "layer cake", "shooting star"},
+    "brawl ball": {"center stage", "pinball dreams", "sneaky fields", "triple dribble"},
+    "hot zone": {"dueling beetles", "open business", "parallel plays", "ring of fire"},
+    "knockout": {"belle's rock", "flaring phoenix", "new horizons", "out in the open"},
+}
+def _map_key(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", str(value or "").lower())
+RANKED_MAP_KEYS = {mode: {_map_key(name) for name in names} for mode, names in RANKED_MAP_POOL.items()}
+def is_current_ranked_map(mode: str, map_name: str) -> bool:
+    return _map_key(map_name) in RANKED_MAP_KEYS.get(str(mode or "").lower(), set())
 
 
 def parse_rank_tier(profile: dict[str, Any]) -> tuple[str, int, int | None]:
@@ -610,6 +655,8 @@ def extract_match(item: dict[str, Any], source_tag: str) -> dict[str, Any] | Non
         return None
     mode = display_mode(raw_mode)
     if mode.lower() not in RANKED_MODE_NAMES:
+        return None
+    if not is_current_ranked_map(mode, map_name):
         return None
     match_id = make_match_id(battle_time, mode, map_name, teams)
     return {
@@ -793,6 +840,188 @@ def sync_player_data(tag: str, api_key: str) -> dict[str, Any]:
             "sourceRank": source_rank.get("rankName")}
 
 
+
+def extract_pro_battle(item: dict[str, Any], source_tag: str, roster_tags: set[str]) -> dict[str, Any] | None:
+    """Extract roster-member Ranked matches or 3v3 practice-room scrims from battle logs.
+
+    Friendly and in-game tournament-room battles are included as scrim evidence only
+    when at least one tracked roster player appears on each side. This does NOT label
+    a battle as an official BSC match; BSC requires independent event verification.
+    """
+    event = item.get("event") or {}
+    battle = item.get("battle") or {}
+    raw_type = str(battle.get("type") or battle.get("battleType") or "").strip()
+    type_key = re.sub(r"[^a-z]", "", raw_type.lower())
+    is_ranked = "ranked" in type_key
+    is_friendly = type_key in {"friendly", "friendlybattle", "friendlyroom", "tournament", "tournamentroom", "ingametournament"}
+    if not (is_ranked or is_friendly):
+        return None
+    raw_teams = battle.get("teams")
+    if not isinstance(raw_teams, list) or len(raw_teams) != 2 or not all(isinstance(t, list) and len(t) == 3 for t in raw_teams):
+        return None
+    teams = []
+    for raw_team in raw_teams:
+        team = []
+        for player in raw_team:
+            if not isinstance(player, dict) or not player_brawler_name(player):
+                return None
+            try: tag = normalized_tag(str(player.get("tag") or ""))
+            except ValueError: return None
+            rb = player.get("brawler") or {}
+            team.append({"tag":tag,"name":str(player.get("name") or tag),"brawler":player_brawler_name(player),
+                         "brawler_id":str(rb.get("id") or rb.get("name") or player_brawler_name(player))})
+        teams.append(team)
+    source = normalized_tag(source_tag)
+    if not any(p["tag"] == source for t in teams for p in t):
+        return None
+    roster_a = sum(p["tag"] in roster_tags for p in teams[0])
+    roster_b = sum(p["tag"] in roster_tags for p in teams[1])
+    if is_friendly and (roster_a < 1 or roster_b < 1):
+        return None
+    result = str(battle.get("result") or "").lower()
+    side = next((i for i,t in enumerate(teams) if any(p["tag"] == source for p in t)), None)
+    if side is None: return None
+    winner = ("A" if side == 0 else "B") if result == "victory" else ("B" if side == 0 else "A") if result == "defeat" else "D" if result == "draw" else None
+    if not winner: return None
+    battle_time = str(item.get("battleTime") or "").strip()
+    map_name = str(event.get("map") or battle.get("map") or "").strip()
+    raw_mode = event.get("mode") or battle.get("mode") or ""
+    if not battle_time or not map_name or not raw_mode: return None
+    mode = display_mode(raw_mode)
+    if mode.lower() not in RANKED_MODE_NAMES: return None
+    if is_ranked and not is_current_ranked_map(mode, map_name): return None
+    match_id = make_match_id(battle_time, mode, map_name, teams)
+    return {"match_id":match_id,"source_type":"ranked" if is_ranked else "scrim","battle_time":battle_time,
+            "mode":mode,"map":map_name,"battle_type":raw_type or ("ranked" if is_ranked else "friendly"),
+            "teams":teams,"winner":winner}
+
+
+def run_pro_collection_cycle() -> dict[str, Any]:
+    """Poll only the curated Pro roster; store scrims and Pro Ranked separately."""
+    api_key = config_key()
+    if not api_key:
+        return {"ok":False,"message":"Connect the Supercell API key to collect Pro matches."}
+    with DB_LOCK, database() as conn:
+        roster = conn.execute("SELECT tag,name FROM pro_roster ORDER BY added_at").fetchall()
+    tags = [str(r["tag"]) for r in roster]
+    roster_tags = set(tags)
+    if not tags:
+        return {"ok":True,"players":0,"newScrims":0,"newRanked":0,"message":"Add players to the Pro roster to start automatic collection."}
+    new_scrims = new_ranked = scanned = errors = 0
+    for tag in tags:
+        encoded = urllib.parse.quote("#" + tag, safe="")
+        try:
+            payload = official_get(f"/players/{encoded}/battlelog", api_key)
+            items = payload.get("items", []) if isinstance(payload, dict) else payload
+            if not isinstance(items, list): raise ApiError("Unexpected Pro battle-log response format.",502)
+            for item in items:
+                scanned += 1
+                if not isinstance(item,dict): continue
+                try: match = extract_pro_battle(item,tag,roster_tags)
+                except ValueError: match = None
+                if not match: continue
+                a = [{"tag":p["tag"],"name":p["name"],"brawler":p["brawler"]} for p in match["teams"][0]]
+                b = [{"tag":p["tag"],"name":p["name"],"brawler":p["brawler"]} for p in match["teams"][1]]
+                with DB_LOCK, database() as conn:
+                    cur = conn.execute("""INSERT OR IGNORE INTO pro_matches
+                        (match_id,source_type,battle_time,mode,map,battle_type,team_a_json,team_b_json,winner,source_tag,imported_at)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                        (match["match_id"],match["source_type"],match["battle_time"],match["mode"],match["map"],match["battle_type"],
+                         json.dumps(a),json.dumps(b),match["winner"],tag,utc_now()))
+                if cur.rowcount > 0:
+                    if match["source_type"] == "scrim": new_scrims += 1
+                    else: new_ranked += 1
+            with DB_LOCK, database() as conn:
+                conn.execute("UPDATE pro_roster SET last_pro_sync=? WHERE tag=?",(utc_now(),tag))
+        except ApiError as exc:
+            errors += 1
+            with DB_LOCK, database() as conn:
+                conn.execute("UPDATE pro_roster SET last_pro_sync=? WHERE tag=?",(utc_now(),tag))
+            if exc.status in (401,403,429): break
+        time.sleep(0.25)
+    with DB_LOCK, database() as conn:
+        counts = {r["source_type"]:r["n"] for r in conn.execute("SELECT source_type,COUNT(*) n FROM pro_matches GROUP BY source_type").fetchall()}
+    return {"ok":True,"players":len(tags),"scanned":scanned,"newScrims":new_scrims,"newRanked":new_ranked,
+            "totalScrims":int(counts.get("scrim",0)),"totalRanked":int(counts.get("ranked",0)),"errors":errors,
+            "message":f"Pro collection checked {len(tags)} roster players; added {new_scrims} scrims and {new_ranked} Pro Ranked matches."}
+
+
+
+BSC_PUBLIC_URL = "https://event.supercell.com/brawlstars/en/live"
+
+class _BscPageParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.title_parts = []
+        self.in_title = False
+        self.links = set()
+        self.json_blocks = []
+        self.script_type = ""
+        self.in_script = False
+        self.script_data = []
+    def handle_starttag(self, tag, attrs):
+        attrs_d = dict(attrs)
+        if tag.lower() == "title": self.in_title = True
+        if tag.lower() == "a":
+            href = attrs_d.get("href") or ""
+            if href.startswith("/") or href.startswith(BSC_PUBLIC_URL):
+                self.links.add(urllib.parse.urljoin(BSC_PUBLIC_URL, href))
+        if tag.lower() == "script":
+            self.in_script = True
+            self.script_type = (attrs_d.get("type") or "").lower()
+            self.script_data = []
+    def handle_endtag(self, tag):
+        if tag.lower() == "title": self.in_title = False
+        if tag.lower() == "script":
+            data = "".join(self.script_data).strip()
+            if data and ("json" in self.script_type or data.startswith("{") or data.startswith("[")):
+                self.json_blocks.append(data[:2_000_000])
+            self.script_type = ""
+            self.in_script = False
+            self.script_data = []
+    def handle_data(self, data):
+        if self.in_title: self.title_parts.append(data)
+        if self.in_script: self.script_data.append(data)
+
+def run_bsc_public_collection():
+    """Poll the official public BSC page and record only exposed public metadata."""
+    req = urllib.request.Request(BSC_PUBLIC_URL, headers={
+        "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
+        "User-Agent": "BRAWL-IQ-public-event-index/1.0"
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=25) as response:
+            status = int(response.status)
+            raw = response.read(4_000_000)
+    except Exception as exc:
+        with DB_LOCK, database() as conn:
+            conn.execute("INSERT INTO bsc_public_crawls(source_url,fetched_at,http_status,note,page_hash) VALUES(?,?,?,?,?)",
+                         (BSC_PUBLIC_URL,utc_now(),0,str(exc)[:500],""))
+        return {"ok":False,"status":"unreachable","url":BSC_PUBLIC_URL,"message":f"Official BSC page could not be reached: {exc}"}
+    html = raw.decode("utf-8", "replace")
+    parser = _BscPageParser()
+    try: parser.feed(html)
+    except Exception: pass
+    valid_blocks = 0
+    for block in parser.json_blocks:
+        try:
+            obj = json.loads(block)
+            if isinstance(obj, (dict, list)): valid_blocks += 1
+        except (ValueError, TypeError):
+            continue
+    title = " ".join(" ".join(parser.title_parts).split())[:240]
+    event_links = sorted(u for u in parser.links if u.startswith("https://event.supercell.com/brawlstars/"))[:500]
+    digest = hashlib.sha256(raw).hexdigest()
+    note = (f"Fetched public page; {len(event_links)} official event links and {valid_blocks} structured JSON blocks exposed. "
+            "This page index does not claim game-level results unless those are independently parsed and verified.")
+    with DB_LOCK, database() as conn:
+        conn.execute("INSERT INTO bsc_public_crawls(source_url,fetched_at,http_status,page_title,event_links_json,structured_blocks,page_hash,note) VALUES(?,?,?,?,?,?,?,?)",
+                     (BSC_PUBLIC_URL,utc_now(),status,title,json.dumps(event_links),valid_blocks,digest,note))
+        conn.execute("DELETE FROM bsc_public_crawls WHERE id NOT IN (SELECT id FROM bsc_public_crawls ORDER BY id DESC LIMIT 120)")
+    return {"ok":True,"status":"page-fetched","url":BSC_PUBLIC_URL,"title":title,"eventLinks":len(event_links),
+            "structuredBlocks":valid_blocks,"gameRecords":0,"message":note}
+
+
 def run_crawl_cycle() -> dict[str, Any]:
     if not SYNC_LOCK.acquire(blocking=False):
         return {"busy": True, "message": "A crawl is already running."}
@@ -907,9 +1136,23 @@ def launch_crawl() -> bool:
 
 def auto_sync_worker() -> None:
     last_run = 0.0
+    last_pro_run = 0.0
+    last_bsc_run = 0.0
     while True:
         time.sleep(10)
         config = load_config()
+        if config.get("api_key") and time.time() - last_pro_run >= 15 * 60:
+            last_pro_run = time.time()
+            try:
+                run_pro_collection_cycle()
+            except Exception as exc:
+                print(f"Pro collection cycle failed: {exc}")
+        if time.time() - last_bsc_run >= 30 * 60:
+            last_bsc_run = time.time()
+            try:
+                run_bsc_public_collection()
+            except Exception as exc:
+                print(f"Public BSC page collection failed: {exc}")
         if not config.get("auto_sync", True) or not config.get("api_key"):
             continue
         try:
@@ -1152,6 +1395,29 @@ const base={base};const form=document.getElementById('login');const message=docu
             except (ApiError, ValueError) as exc:
                 self._send_json({"error": str(exc)}, getattr(exc, "status", 400))
             return
+        if path == "/api/pro-roster":
+            with DB_LOCK, database() as conn:
+                rows = conn.execute("SELECT * FROM pro_roster ORDER BY team COLLATE NOCASE, name COLLATE NOCASE").fetchall()
+            self._send_json({"players": [{"tag": r["tag"], "name": r["name"], "team": r["team"], "addedAt": r["added_at"], "lastProfileCheck": r["last_profile_check"], "lastProSync":r["last_pro_sync"]} for r in rows]})
+            return
+        if path == "/api/pro/status":
+            with DB_LOCK, database() as conn:
+                counts={r["source_type"]:r["n"] for r in conn.execute("SELECT source_type,COUNT(*) n FROM pro_matches GROUP BY source_type").fetchall()}
+                players=conn.execute("SELECT COUNT(*) FROM pro_roster").fetchone()[0]
+                latest=conn.execute("SELECT MAX(imported_at) FROM pro_matches").fetchone()[0]
+                crawl=conn.execute("SELECT * FROM bsc_public_crawls ORDER BY id DESC LIMIT 1").fetchone()
+            bsc_status=(f"Official public page checked {crawl['fetched_at']}: {len(json.loads(crawl['event_links_json']))} event links, {crawl['structured_blocks']} structured blocks. No game-level BSC records verified yet." if crawl and crawl['http_status']==200 else (crawl['note'] if crawl else "Not checked yet."))
+            self._send_json({"players":players,"scrims":int(counts.get("scrim",0)),"ranked":int(counts.get("ranked",0)),"bsc":int(counts.get("bsc",0)),"lastImport":latest,"rankedSeason":RANKED_SEASON_LABEL,"bscStatus":bsc_status,"bscLastCrawl":crawl['fetched_at'] if crawl else None})
+            return
+        if path == "/api/pro/matches":
+            params=urllib.parse.parse_qs(parsed.query); source=(params.get("source") or ["all"])[0]
+            limit=max(1,min(2000,int((params.get("limit") or ["500"])[0])))
+            with DB_LOCK, database() as conn:
+                if source in ("scrim","ranked","bsc"):
+                    rows=conn.execute("SELECT * FROM pro_matches WHERE source_type=? ORDER BY battle_time DESC LIMIT ?",(source,limit)).fetchall()
+                else: rows=conn.execute("SELECT * FROM pro_matches ORDER BY battle_time DESC LIMIT ?",(limit,)).fetchall()
+            self._send_json({"matches":[{"id":r["match_id"],"source":r["source_type"],"date":r["battle_time"],"mode":r["mode"],"map":r["map"],"battleType":r["battle_type"],"teamA":json.loads(r["team_a_json"]),"teamB":json.loads(r["team_b_json"]),"winner":r["winner"]} for r in rows]})
+            return
         if path == "/api/players":
             with DB_LOCK, database() as conn:
                 rows = conn.execute("SELECT * FROM tracked_players ORDER BY discovery_depth ASC, added_at DESC LIMIT 30").fetchall()
@@ -1164,8 +1430,9 @@ const base={base};const form=document.getElementById('login');const message=docu
             except ValueError:
                 limit = 5000
             with DB_LOCK, database() as conn:
-                total = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5").fetchone()[0]
-                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5 ORDER BY battle_time DESC LIMIT ?", (limit,)).fetchall()
+                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' AND rank_tier >= 5 ORDER BY battle_time DESC LIMIT ?", (min(limit*3,50000),)).fetchall()
+            rows = [r for r in rows if is_current_ranked_map(r["mode"],r["map"])][:limit]
+            total = len(rows)
             matches = []
             for row in rows:
                 matches.append({
@@ -1297,6 +1564,31 @@ const base={base};const form=document.getElementById('login');const message=docu
                 save_config(config)
                 self._send_json({"ok": True, "message": "API key verified and saved securely on this computer."})
                 return
+            if path == "/api/pro/sync":
+                self._require_key()
+                result=run_pro_collection_cycle()
+                self._send_json(result,200 if result.get("ok") else 400)
+                return
+            if path == "/api/pro/bsc-sync":
+                result=run_bsc_public_collection()
+                self._send_json(result,200 if result.get("ok") else 502)
+                return
+            if path == "/api/pro-roster":
+                api_key = self._require_key()
+                tag = normalized_tag(str(body.get("tag") or ""))
+                team = str(body.get("team") or "").strip()[:80]
+                encoded_tag = urllib.parse.quote("#" + tag, safe="")
+                profile = official_get(f"/players/{encoded_tag}", api_key)
+                if not isinstance(profile, dict) or not profile.get("name"):
+                    raise ApiError("Supercell did not return a valid player profile for that tag.", 502)
+                name = str(profile.get("name") or tag)[:80]
+                with DB_LOCK, database() as conn:
+                    conn.execute("""INSERT INTO pro_roster(tag,name,team,added_at,last_profile_check) VALUES(?,?,?,?,?)
+                        ON CONFLICT(tag) DO UPDATE SET name=excluded.name,team=excluded.team,last_profile_check=excluded.last_profile_check""",
+                        (tag, name, team, utc_now(), utc_now()))
+                    count = conn.execute("SELECT COUNT(*) FROM pro_roster").fetchone()[0]
+                self._send_json({"ok": True, "player": {"tag": tag, "name": name, "team": team}, "count": count, "message": f"Added {name} to the Pro roster."})
+                return
             if path == "/api/players":
                 api_key = self._require_key()
                 tag = normalized_tag(str(body.get("tag") or ""))
@@ -1409,6 +1701,16 @@ const base={base};const form=document.getElementById('login');const message=docu
                 except FileNotFoundError:
                     pass
             self._send_json({"ok": True, "message": "Imported Corestats Pro snapshots cleared from this computer."})
+            return
+        pro_match = re.fullmatch(r"/api/pro-roster/([A-Za-z0-9#]+)", path)
+        if pro_match:
+            try:
+                tag = normalized_tag(pro_match.group(1))
+                with DB_LOCK, database() as conn:
+                    conn.execute("DELETE FROM pro_roster WHERE tag=?", (tag,))
+                self._send_json({"ok": True, "tag": tag})
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, 400)
             return
         match = re.fullmatch(r"/api/players/([A-Za-z0-9#]+)", path)
         if not match:

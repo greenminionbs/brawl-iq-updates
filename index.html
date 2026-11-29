@@ -80,6 +80,14 @@
 .history-result.d{background:rgba(255,204,102,.1);color:#ffdc9a}
 #page-stats .panel-title,#page-history .panel-title{letter-spacing:.01em}
 #page-data .collector-top{margin-top:10px}
+.pro-roster-grid{display:grid;grid-template-columns:minmax(170px,1fr) minmax(150px,.8fr) auto;gap:8px;align-items:end;margin:12px 0}
+.pro-roster-grid input{width:100%;min-width:0;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:10px;border-radius:8px}
+.pro-roster-grid label{display:block;font-size:9px;color:var(--muted);font-weight:850;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.pro-roster-list{display:grid;gap:7px;margin-top:12px}
+.pro-roster-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid rgba(124,153,192,.14);border-radius:9px;background:#0c1625}
+.pro-roster-row small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.pro-roster-remove{border:1px solid rgba(255,107,127,.25);color:#ff9cab;background:rgba(255,107,127,.06);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:10px}
+@media(max-width:650px){.pro-roster-grid{grid-template-columns:1fr 1fr}.pro-roster-grid button{grid-column:1/-1}}
 @media(max-width:750px){.history-filters{grid-template-columns:1fr}.rec-reasons{grid-template-columns:1fr}.picker-sort{width:100%}}
 
 
@@ -388,8 +396,24 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
     <div class="corestats-metrics" id="corestatsMetrics"></div>
   </div>
 
+  <div class="panel" style="margin-bottom:16px" id="proRosterPanel">
+    <div class="panel-head"><div><div class="panel-title">3. Professional player roster</div><div class="panel-kicker">Build a curated list of verified pro accounts. BRAWL IQ checks each tag against the official Supercell player profile.</div></div><span class="tag" id="proRosterCount">0 PLAYERS</span></div>
+    <div class="pro-roster-grid">
+      <div><label for="proRosterTag">Player tag</label><input id="proRosterTag" spellcheck="false" placeholder="#ABC12345"></div>
+      <div><label for="proRosterTeam">Team / organization (optional)</label><input id="proRosterTeam" maxlength="80" placeholder="Team name"></div>
+      <button class="btn primary" id="addProPlayer">+ Add player</button>
+    </div>
+    <div id="proRosterMessage" class="collector-status">Add professional players by their public Brawl Stars tags. Names are verified through Supercell.</div>
+    <div id="proRosterList" class="pro-roster-list"><div class="empty-state">Your professional roster is empty. Add a player tag to get started.</div></div>
+    <div class="collector-note">This roster is separate from the general Ranked crawler. Adding a player does not automatically label every match as professional; only roster-player battle logs are polled. The collector classifies Ranked games separately and identifies 3v3 friendly-room scrims only when at least one roster player appears on each team. Tournament-type battles are not mislabeled as BSC.</div>
+    <div class="panel-head" style="margin-top:12px"><div><div class="panel-title">Automatic Pro collection</div><div class="panel-kicker">Roster battle logs are checked every 15 minutes. The official API only exposes a recent battle-log window.</div></div><button class="btn" id="syncProNow">Sync Pro data now</button></div>
+    <div id="proCollectionStatus" class="collector-status">Checking Pro collection status…</div>
+    <div id="proCollectionMetrics" class="corestats-metrics"></div>
+    <div class="collector-note">Official BSC public-page collector: <span id="bscFeedStatus">Checking official BSC page…</span> <button class="btn" id="syncBscNow" style="margin-left:8px">Check official BSC page now</button><br>Checks the public Championship page every 30 minutes and indexes event links and structured data exposed by the official site. It will not invent game-level picks, bans, maps, or player stats. Athlos is still required for the full official per-game feed.</div>
+  </div>
+
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">3. Supercell API connection</div><div class="panel-kicker">The API key stays on the server and is never sent to visitors' browsers.</div></div><span class="tag" id="keyBadge">NOT CONNECTED</span></div>
+    <div class="panel-head"><div><div class="panel-title">4. Supercell API connection</div><div class="panel-kicker">The API key stays on the server and is never sent to visitors' browsers.</div></div><span class="tag" id="keyBadge">NOT CONNECTED</span></div>
     <div class="collector-input-row" id="apiKeySetup"><input id="apiKeyInput" type="password" autocomplete="new-password" placeholder="Paste your Supercell API key here"><button class="btn primary" id="saveApiKey">Verify and save key</button><a class="btn ghost" href="https://developer.brawlstars.com/" target="_blank" rel="noreferrer">Get API key ↗</a></div>
     <div class="collector-note" id="apiKeyNote">On the hosted website, the site owner configures the key privately in hosting settings. Do not send your key to anyone or paste it into the website's source code.</div>
     <div id="keyMessage" class="collector-status">The collector backend has not been checked yet.</div>
@@ -397,12 +421,12 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
 
   <div class="collector-top">
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">4. Ranked-only match collection</div><div class="panel-kicker">Player rankings only provide starter tags; only Ranked battle-log entries enter the dataset.</div></div><span class="tag">SELF-EXPANDING</span></div>
+      <div class="panel-head"><div><div class="panel-title">5. Ranked-only match collection</div><div class="panel-kicker">Player rankings only provide starter tags; only Ranked battle-log entries enter the dataset.</div></div><span class="tag">SELF-EXPANDING</span></div>
       <div class="collector-note">You do not need to enter player tags. The public player rankings are used only to find initial accounts to inspect. For each account, BRAWL IQ accepts a battle-log entry only when its battle type explicitly contains “Ranked” and it contains two complete teams of three. Trophy / ladder matches and all other battle types are discarded before they can be saved or used to discover more players. The same Ranked match is counted once even when it appears in several players' logs.</div>
       <div class="collector-kpis"><div class="collector-kpi"><b id="collectorPlayers">0</b><span>Players discovered</span></div><div class="collector-kpi"><b id="collectorMatches">0</b><span>Ranked matches</span></div><div class="collector-kpi"><b id="collectorQueued">0</b><span>Players in queue</span></div><div class="collector-kpi"><b id="collectorLastSync">—</b><span>Last sync</span></div></div>
     </div>
     <div class="panel">
-      <div class="panel-head"><div><div class="panel-title">5. Ranked crawl settings</div><div class="panel-kicker">Starts from public player leaderboards, verifies each profile’s current Ranked tier, then prioritizes Pro and Masters profiles. Mythic is the hard floor; this is not a Pro/Masters-only feed.</div></div><span class="tag green">AUTO CRAWL</span></div>
+      <div class="panel-head"><div><div class="panel-title">6. Ranked crawl settings</div><div class="panel-kicker">Starts from public player leaderboards, verifies each profile’s current Ranked tier, then prioritizes Pro and Masters profiles. Mythic is the hard floor; this is not a Pro/Masters-only feed.</div></div><span class="tag green">AUTO CRAWL</span></div>
       <div class="collector-controls" id="seedRegionControls" style="flex-wrap:wrap">
         <label><input type="checkbox" data-seed-region="global" checked> Global</label>
         <label><input type="checkbox" data-seed-region="US" checked> United States</label>
@@ -420,7 +444,7 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
   </div>
 
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">6. Discovered player network</div><div class="panel-kicker">Starter tags come from public player leaderboards. Only accounts with a current Mythic+ Ranked profile are eligible; higher current tiers are processed first.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
+    <div class="panel-head"><div><div class="panel-title">7. Discovered player network</div><div class="panel-kicker">Starter tags come from public player leaderboards. Only accounts with a current Mythic+ Ranked profile are eligible; higher current tiers are processed first.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
     <div id="trackedPlayers" class="tracked-list"><div class="empty-state">Connect your API key and start the crawler to discover players.</div></div>
   </div>
 
@@ -1750,6 +1774,39 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
   function renderTrackedPlayers(players){
     $('trackedPlayers').innerHTML=players.length?players.map(p=>`<div class="tracked-player"><div><strong>${safe(p.name)}</strong><small>#${safe(p.tag)} · ${p.rankName||'Rank pending'} · ${p.isSeed?'Trophy leaderboard seed':`Discovered at depth ${p.discoveryDepth}`} · ${p.matchesAdded||0} new unique elite matches · Last checked: ${safe(shortWhen(p.lastSync))}${p.lastError?` · <span style="color:#ff9aaa">${safe(p.lastError)}</span>`:''}</small></div><div class="tracked-actions"><span class="tag ${p.isSeed?'green':'blue'}">${p.isSeed?'SEED':'DISCOVERED'}</span></div></div>`).join(''):'<div class="empty-state">No players discovered yet. Connect your API key and start the crawler.</div>';
   }
+  function setProRosterMessage(message,kind=''){const el=$('proRosterMessage');if(el){el.textContent=message;el.className='collector-status'+(kind?' '+kind:'');}}
+  async function refreshProRoster(){
+    try{
+      const data=await collectorRequest('/pro-roster');const players=Array.isArray(data.players)?data.players:[];
+      $('proRosterCount').textContent=`${players.length} PLAYER${players.length===1?'':'S'}`;
+      $('proRosterList').innerHTML=players.length?players.map(p=>`<div class="pro-roster-row"><div><strong>${safe(p.name)}</strong><small>#${safe(p.tag)}${p.team?` · ${safe(p.team)}`:''} · Added ${safe(shortWhen(p.addedAt))} · Last Pro sync ${safe(shortWhen(p.lastProSync))}</small></div><button class="pro-roster-remove" data-remove-pro="${safe(p.tag)}">Remove</button></div>`).join(''):'<div class="empty-state">Your professional roster is empty. Add a player tag to get started.</div>';
+    }catch(err){$('proRosterList').innerHTML=`<div class="empty-state">Could not load the professional roster: ${safe(err.message)}</div>`;}
+  }
+  async function refreshProCollection(){
+    try{const d=await collectorRequest('/pro/status');
+      $('proCollectionStatus').textContent=`Automatic collection active · ${d.players} roster players · Season ${safe(d.rankedSeason)} Ranked map filter`;
+      $('proCollectionMetrics').innerHTML=`<div class="metric"><strong>${Number(d.scrims||0).toLocaleString()}</strong><span>PRO SCRIMS</span></div><div class="metric"><strong>${Number(d.ranked||0).toLocaleString()}</strong><span>PRO RANKED</span></div><div class="metric"><strong>${Number(d.bsc||0).toLocaleString()}</strong><span>VERIFIED BSC</span></div><div class="metric"><strong>${safe(d.lastImport?shortWhen(d.lastImport):'—')}</strong><span>LAST IMPORT</span></div>`;
+      $('bscFeedStatus').textContent=d.bscStatus||'Not connected.';
+    }catch(e){$('proCollectionStatus').textContent='Could not read Pro collection status: '+e.message;}
+  }
+  $('syncProNow').onclick=async()=>{const b=$('syncProNow');b.disabled=true;b.textContent='Collecting…';try{const r=await collectorRequest('/pro/sync',{method:'POST',body:'{}'});$('proCollectionStatus').textContent=r.message||'Pro collection complete.';toast('Pro battle logs checked.');await refreshProCollection();await refreshProRoster();}catch(e){$('proCollectionStatus').textContent=e.message;}finally{b.disabled=false;b.textContent='Sync Pro data now';}};
+  $('syncBscNow').onclick=async()=>{const b=$('syncBscNow');b.disabled=true;b.textContent='Checking…';try{const r=await collectorRequest('/pro/bsc-sync',{method:'POST',body:'{}'});$('bscFeedStatus').textContent=r.message||'Official BSC page checked.';await refreshProCollection();}catch(e){$('bscFeedStatus').textContent=e.message;}finally{b.disabled=false;b.textContent='Check official BSC page now';}};
+  $('addProPlayer').onclick=async()=>{
+    const tag=$('proRosterTag').value.trim(),team=$('proRosterTeam').value.trim();
+    if(!tag){setProRosterMessage('Enter a player tag first.','error');return;}
+    const button=$('addProPlayer');button.disabled=true;button.textContent='Verifying…';setProRosterMessage('Checking this tag against the official Supercell player profile…');
+    try{const data=await collectorRequest('/pro-roster',{method:'POST',body:JSON.stringify({tag,team})});$('proRosterTag').value='';setProRosterMessage(data.message||'Player added to the Pro roster.','good');await refreshProRoster();}
+    catch(err){setProRosterMessage(err.message,'error');}
+    finally{button.disabled=false;button.textContent='+ Add player';}
+  };
+  $('proRosterList').addEventListener('click',async e=>{
+    const button=e.target.closest('[data-remove-pro]');if(!button)return;
+    const tag=button.dataset.removePro;if(!tag)return;
+    button.disabled=true;
+    try{await collectorRequest('/pro-roster/'+encodeURIComponent(tag),{method:'DELETE'});setProRosterMessage(`Removed #${tag} from the Pro roster.`,'good');await refreshProRoster();}
+    catch(err){setProRosterMessage(err.message,'error');button.disabled=false;}
+  });
+  refreshProRoster();refreshProCollection();
   $('saveApiKey').onclick=async()=>{
     const key=$('apiKeyInput').value.trim();if(!key){setKeyMessage('Paste your API key first.','error');return;}
     $('saveApiKey').disabled=true;setKeyMessage('Verifying key with Supercell…');
