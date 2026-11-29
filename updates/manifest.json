@@ -1,9 +1,9 @@
 {
-  "version": "2.3.0",
-  "notes": "Ranked-only collector enforcement: only battle logs with battle.type containing Ranked are saved or used to discover players. Non-Ranked / ladder rows are discarded; legacy non-Ranked database rows and unverified old browser CSV imports are removed from analytics. CSV imports now require an explicit user-supplied battleType=ranked label.",
+  "version": "2.4.0",
+  "notes": "Mythic+ only draft and analytics; six Ranked modes/maps; current-profile median tier filter; Masters/Pro weighting; map-threat ban recommendations; legacy unverified rows archived but excluded.",
   "files": {
-    "server.py": "2590a8d1529a469bedb4cd2b052261a1fdeb39f675a3aaee21d666d29507c50e",
-    "index.html": "6e1368b037d5bff1bb95d9d4fe0f0a3b76b4235a5611eb34f92b4c636816cf2d",
-    "VERSION": "a42caf4a54bbbe27aa45b6efbc6356c5e299b19763e728b6cdb7201b02ebbe36"
+    "server.py": "8a59d11584847f3b00b76fb2c752d8f3e360ef21ffa7411a5d98aea427ef9e1a",
+    "index.html": "0885bb8fd2fc099168618c92326746efc56c0d7fa0fcbc6bf782d89a13efe729",
+    "VERSION": "2ad7b0c3f0ede58c3165b7a8a5479e890a758d39bfe8683eaef50ce6afad7232"
   }
 }
