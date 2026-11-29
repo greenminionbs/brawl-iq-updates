@@ -176,6 +176,33 @@
   </div>
 
   <div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><div class="panel-title">Elite-lobby evidence policy</div><div class="panel-kicker">Only Ranked matches with a verified current-profile median tier of Mythic or higher count. The profile tier is a proxy for recent lobby skill, not a historical rank snapshot taken at match time. Masters and Pro lobbies receive additional weight. Manual CSV imports are disabled because their six-player rank cannot be verified.</div></div><span class="tag green">MYTHIC+ PROFILE FILTER</span></div></div>
+
+  <div class="grid stats-row" style="margin-bottom:16px">
+    <div class="stat-card"><div class="stat-label">Verified matches</div><div id="dataMatches" class="stat-value">0</div><div class="stat-sub">Mythic+ Ranked records in current filters</div></div>
+    <div class="stat-card"><div class="stat-label">Brawler appearances</div><div id="dataAppearances" class="stat-value">0</div><div class="stat-sub">Six player slots per match</div></div>
+    <div class="stat-card"><div class="stat-label">Maps represented</div><div id="dataMaps" class="stat-value">0</div><div class="stat-sub">Distinct maps in current sample</div></div>
+    <div class="stat-card"><div class="stat-label">Matchup pairs</div><div id="dataMatchups" class="stat-value">0</div><div class="stat-sub">Cross-team Brawler pairings</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><div class="panel-title">Brawler performance</div><div class="panel-kicker">Observed Ranked results, pick frequency and a sample-support indicator. Win rate excludes draws.</div></div><span class="tag">OVERALL</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Brawler</th><th>Games</th><th>Wins</th><th>Draws</th><th>Win rate</th><th>Pick rate</th><th>Sample support</th></tr></thead><tbody id="performanceTable"><tr><td colspan="7" class="empty-state">Waiting for verified Ranked matches…</td></tr></tbody></table></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><div class="panel-title">Map performance</div><div class="panel-kicker">Top Brawlers on each map and mode, calculated from the filtered Ranked sample.</div></div><span class="tag">MAP + MODE</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Map</th><th>Brawler</th><th>Games</th><th>Wins</th><th>Win rate</th><th>Pick rate</th><th>Sample support</th></tr></thead><tbody id="mapPerformanceTable"><tr><td colspan="7" class="empty-state">Waiting for map evidence…</td></tr></tbody></table></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><div class="panel-title">Head-to-head matchups</div><div class="panel-kicker">How often a candidate's team won when facing a particular opposing Brawler. These are team results, not 1v1 duels.</div></div><span class="tag">COUNTER EVIDENCE</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Candidate</th><th>Opponent</th><th>Mode</th><th>Map</th><th>Games</th><th>Wins</th><th>Draws</th><th>Win rate</th><th>Sample support</th></tr></thead><tbody id="matchupPerformanceTable"><tr><td colspan="9" class="empty-state">Waiting for matchup evidence…</td></tr></tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Recent verified matches</div><div class="panel-kicker">Latest records currently included in the analytics sample.</div></div><span class="tag green">RANKED ONLY</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Map</th><th>Lobby tier</th><th>Result</th><th>Source</th></tr></thead><tbody id="recentMatches"><tr><td colspan="6" class="empty-state">Waiting for match records…</td></tr></tbody></table></div>
+  </div>
 </section>
 </main>
 <footer class="footer"><span>BRAWL IQ is an unofficial fan-made tool and is not affiliated with or endorsed by Supercell.</span><span>Game metadata: <a href="https://brawlapi.com/new" target="_blank" rel="noreferrer">BrawlAPI</a> · <a href="https://developer.brawlstars.com/" target="_blank" rel="noreferrer">Official API</a></span></footer>
@@ -187,7 +214,7 @@
   const RANKED_MODE_NAMES = new Set(['Gem Grab','Brawl Ball','Knockout','Bounty','Hot Zone','Heist']);
   const state = { brawlers:[], maps:[], modes:[], selectedMode:'', selectedMap:'', action:'ban', side:'blue', turn:'first', draftFormat:'snake', pickHistory:[], filterClass:'All', selectedBrawler:null, blue:[], red:[], bans:[], matches:[], apiMatches:[], apiTotalMatches:0, mapModeFilter:'All' };
   const $ = id => document.getElementById(id);
-  const versionBadge = $('updateVersionBadge'); if(versionBadge) versionBadge.textContent='VERSION '+(window.BRAWL_IQ_VERSION||'2.4.0');
+  const versionBadge = $('updateVersionBadge'); if(versionBadge) versionBadge.textContent='VERSION '+(window.BRAWL_IQ_VERSION||'2.4.1');
   const safe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normalize = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const className = b => b?.class?.name || 'Unknown';
@@ -758,17 +785,19 @@
     }).sort((a,b)=>b.confidence-a.confidence||b.games-a.games||b.rate-a.rate);
   }
   function renderRecentMatches(records=evidenceMatchRecords()){
+    const target=$('recentMatches');if(!target)return;
     const rows=[...records].sort((a,b)=>String(b.date||b.battleTime||'').localeCompare(String(a.date||a.battleTime||''))).slice(0,15);
-    $('recentMatches').innerHTML=rows.length?rows.map(m=>`<tr><td>${safe(shortWhen(m.date||m.battleTime))}</td><td>${safe(m.mode||'—')}</td><td>${safe(m.map||'—')}</td><td>${safe(m.rankBracket||'Unverified')}</td><td>${safe(m.winner==='A'?'Team A':m.winner==='B'?'Team B':'Draw')}</td><td>${safe(m.source||'CSV import')}${m.sourceTag?' · #'+safe(m.sourceTag):''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">No verified Mythic+ Ranked matches yet. Start the elite Ranked crawler.</td></tr>';
+    target.innerHTML=rows.length?rows.map(m=>`<tr><td>${safe(shortWhen(m.date||m.battleTime))}</td><td>${safe(m.mode||'—')}</td><td>${safe(m.map||'—')}</td><td>${safe(m.rankBracket||'Unverified')}</td><td>${safe(m.winner==='A'?'Team A':m.winner==='B'?'Team B':'Draw')}</td><td>${safe(m.source||'CSV import')}${m.sourceTag?' · #'+safe(m.sourceTag):''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">No verified Mythic+ Ranked matches yet. Start the elite Ranked crawler.</td></tr>';
   }
   function renderDataStats(){
     const records=analyticsRecords();const matches=records.length;const apps=matches*6;const maps=new Set(records.map(m=>m.map)).size;const pairs=new Set();for(const m of records)for(const a of m.teamA||[])for(const b of m.teamB||[])pairs.add(normalize(a)+'|'+normalize(b));
-    $('statMatches').textContent=matches;$('dataMatches').textContent=matches;$('dataAppearances').textContent=apps;$('dataMaps').textContent=maps;$('dataMatchups').textContent=pairs.size;
-    const rows=makeAggregate(records);$('performanceTable').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${safe(r.name)}</b></td><td>${r.games}</td><td>${r.wins}</td><td>${r.draws}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td>${(r.pickRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="7" class="empty-state">The crawler has not collected ranked matches yet. Start it to populate these statistics.</td></tr>';
-    const mapRows=makeMapAggregate(records);const mapTable=[];const grouped=new Map();for(const row of mapRows){const key=normalize(row.mode)+'::'+normalize(row.map);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);}for(const list of grouped.values()){const eligible=list.filter(x=>x.games>=3);const show=(eligible.length?eligible:list).sort((a,b)=>b.rate-a.rate||b.games-a.games).slice(0,3);for(const r of show)mapTable.push(r);}
-    $('mapPerformanceTable').innerHTML=mapTable.length?mapTable.slice(0,90).map(r=>`<tr><td><b>${safe(r.map)}</b><small style="display:block;color:#8293aa">${safe(r.mode)} · ${r.mapMatches} map matches</small></td><td>${safe(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td>${(r.pickRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="7" class="empty-state">No map-specific match records in the selected filters yet.</td></tr>';
-    const matchupRows=makeMatchupAggregate(records).filter(x=>x.games>=2).slice(0,60);
-    $('matchupPerformanceTable').innerHTML=matchupRows.length?matchupRows.map(r=>`<tr><td><b>${safe(r.candidate)}</b></td><td>${safe(r.opponent)}</td><td>${safe(r.mode)}</td><td>${safe(r.map)}</td><td>${r.games}</td><td>${r.wins}</td><td>${r.draws}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="9" class="empty-state">Not enough opposing-pick records yet. Each row needs at least two matches.</td></tr>';
+    const setText=(id,value)=>{const el=$(id);if(el)el.textContent=String(value);};
+    setText('statMatches',matches);setText('dataMatches',matches);setText('dataAppearances',apps);setText('dataMaps',maps);setText('dataMatchups',pairs.size);
+    const performance=$('performanceTable');
+    if(performance){const rows=makeAggregate(records);performance.innerHTML=rows.length?rows.map(r=>`<tr><td><b>${safe(r.name)}</b></td><td>${r.games}</td><td>${r.wins}</td><td>${r.draws}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td>${(r.pickRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="7" class="empty-state">The crawler has not collected ranked matches yet. Start it to populate these statistics.</td></tr>';}
+    const mapTable=[];const grouped=new Map();for(const row of makeMapAggregate(records)){const key=normalize(row.mode)+'::'+normalize(row.map);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(row);}for(const list of grouped.values()){const eligible=list.filter(x=>x.games>=3);const show=(eligible.length?eligible:list).sort((a,b)=>b.rate-a.rate||b.games-a.games).slice(0,3);for(const r of show)mapTable.push(r);}
+    const mapTarget=$('mapPerformanceTable');if(mapTarget)mapTarget.innerHTML=mapTable.length?mapTable.slice(0,90).map(r=>`<tr><td><b>${safe(r.map)}</b><small style="display:block;color:#8293aa">${safe(r.mode)} · ${r.mapMatches} map matches</small></td><td>${safe(r.name)}</td><td>${r.games}</td><td>${r.wins}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td>${(r.pickRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="7" class="empty-state">No map-specific match records in the selected filters yet.</td></tr>';
+    const matchupRows=makeMatchupAggregate(records).filter(x=>x.games>=2).slice(0,60);const matchupTarget=$('matchupPerformanceTable');if(matchupTarget)matchupTarget.innerHTML=matchupRows.length?matchupRows.map(r=>`<tr><td><b>${safe(r.candidate)}</b></td><td>${safe(r.opponent)}</td><td>${safe(r.mode)}</td><td>${safe(r.map)}</td><td>${r.games}</td><td>${r.wins}</td><td>${r.draws}</td><td class="${r.rawRate>=.5?'up':'down'}">${(r.rawRate*100).toFixed(1)}%</td><td class="${r.confidence>=.6?'confidence-high':'confidence-low'}" title="Recency-weighted sample support index; not a formal probability">${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="9" class="empty-state">Not enough opposing-pick records yet. Each row needs at least two matches.</td></tr>';
     renderRecentMatches(records);
   }
 
@@ -780,27 +809,39 @@
   function setKeyMessage(message,kind=''){const el=$('keyMessage');if(!el)return;el.textContent=message;el.className='collector-status'+(kind?' '+kind:'');}
   function selectedSeedRegions(){return [...document.querySelectorAll('[data-seed-region]:checked')].map(el=>el.dataset.seedRegion);}
   async function refreshCollector(fetchMatches=false){
+    let status,playersData,matchesData=null;
     try{
-      const [status,playersData]=await Promise.all([collectorRequest('/status'),collectorRequest('/players')]);
-      if(fetchMatches || status.matches!==state.apiTotalMatches){const matchesData=await collectorRequest('/matches?limit=50000');state.apiMatches=matchesData.matches||[];state.apiTotalMatches=Number(matchesData.total||state.apiMatches.length);}
+      [status,playersData]=await Promise.all([collectorRequest('/status'),collectorRequest('/players')]);
+    }catch(err){
+      $('apiDot').className='dot off';$('apiStatus').textContent='SERVER OFFLINE';
+      setKeyMessage('The BRAWL IQ local server could not be reached. Check the Terminal window.','error');
+      setCollectorMessage(err.message,'error');
+      $('trackedPlayers').innerHTML='<div class="empty-state">Start the local collector to manage the data crawl.</div>';
+      return;
+    }
+    // The API has responded successfully. Mark it online before any dashboard rendering.
+    $('apiDot').className='dot live';$('apiStatus').textContent=status.host==='hosted'?'CLOUD COLLECTOR ONLINE':'LOCAL COLLECTOR ONLINE';
+    try{
+      if(fetchMatches || status.matches!==state.apiTotalMatches){
+        try{matchesData=await collectorRequest('/matches?limit=50000');state.apiMatches=matchesData.matches||[];state.apiTotalMatches=Number(matchesData.total||state.apiMatches.length);}
+        catch(matchErr){setCollectorMessage(`Server online, but match records could not be loaded: ${matchErr.message}`,'error');}
+      }
       $('keyBadge').textContent=status.apiKeyConfigured?'KEY VERIFIED':'NOT CONNECTED';$('keyBadge').className='tag '+(status.apiKeyConfigured?'green':'yellow');
       $('collectorPlayers').textContent=Number(status.players||0).toLocaleString();$('collectorMatches').textContent=Number(status.matches||0).toLocaleString();$('collectorQueued').textContent=Number(status.queueSize||0).toLocaleString();$('collectorLastSync').textContent=shortWhen(status.lastSync);
       $('autoSyncToggle').checked=!!status.autoSync;$('syncInterval').value=String(status.syncIntervalMinutes||15);
       const selected=new Set(status.seedRegions||['global','US']);document.querySelectorAll('[data-seed-region]').forEach(el=>{el.checked=selected.has(el.dataset.seedRegion);});
-      $('apiDot').className='dot live';$('apiStatus').textContent=status.host==='hosted'?'CLOUD COLLECTOR ONLINE':'LOCAL COLLECTOR ONLINE';
       if(status.apiKeyManaged){$('apiKeySetup').classList.add('hidden');$('apiKeyNote').textContent=status.apiKeyConfigured?'The site owner has configured the Supercell API key securely on the server. It is never shown to visitors.':'The site owner still needs to configure the Supercell API key in hosting settings.';}else{$('apiKeySetup').classList.remove('hidden');$('apiKeyNote').textContent='For local use, add a Supercell API key here. The key is stored in the private local config file.';}
       if(status.apiKeyConfigured)setKeyMessage(status.apiKeyManaged?'Supercell API key is configured securely by the site owner.':'API key verified and stored locally. The key is not displayed again.','good');
-      else setKeyMessage(status.apiKeyManaged?'The site owner needs to configure the Supercell API key in hosting settings.':'Add a Supercell API key to find starter tags and collect verified Mythic+ Ranked matches only.','');
+      else setKeyMessage(status.apiKeyManaged?'The site owner needs to configure the Supercell API key in hosting settings.':'Add your Supercell API key to collect verified Mythic+ Ranked matches.','');
       renderTrackedPlayers(playersData.players||[]);
       const sync=status.sync||{};
       if(sync.running){const phase=sync.phase==='leaderboard'?'Finding starter player tags':`Crawling ${sync.currentPlayer?'#'+sync.currentPlayer:'ranked battle logs'}`;setCollectorMessage(`${phase} — ${sync.playersDone||0}/${sync.playersTotal||0} player logs processed; ${Number(sync.newMatches||0).toLocaleString()} new matches and ${Number(sync.discoveredPlayers||0).toLocaleString()} new players found.`);}
+      else if(!matchesData && (fetchMatches || status.matches!==state.apiTotalMatches)){/* Preserve the match-loading error shown above. */}
       else setCollectorMessage(sync.lastMessage||'Ranked-only crawler ready. Connect your API key to start discovery.','good');
       renderDataStats();renderRecommendations();
     }catch(err){
-      $('apiDot').className='dot off';$('apiStatus').textContent='SERVER OFFLINE';
-      setKeyMessage('The BRAWL IQ server is not responding. Check the hosting service or local server.','error');
-      setCollectorMessage(err.message,'error');
-      $('trackedPlayers').innerHTML='<div class="empty-state">Start the local collector to manage the data crawl.</div>';
+      console.error('BRAWL IQ dashboard rendering error:',err);
+      setCollectorMessage(`Server is online, but the dashboard could not render part of the data: ${err.message}`,'error');
     }
   }
   function renderTrackedPlayers(players){
