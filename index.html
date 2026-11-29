@@ -1487,6 +1487,14 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
       return `<div class="enemy-report-pick threat-pick"><span class="rank">#${i+1}</span><strong><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt="">${safe(x.b.name)}</strong><small>${safe(reason)} · Draft fit ${x.score}/100</small><div class="threat-reason">${safe(into)}</div></div>`;
     }).join('');
   }
+  // Render observed candidate-vs-enemy team results. This helper is intentionally
+  // defined at top level because recommendation cards call it from Array.map().
+  function matchupLine(m){
+    const outcome=m.estimate>=0.55?'favorable observed team results':m.estimate<=0.45?'unfavorable observed team results':'mixed observed team results';
+    const scope=[m.exactGames?`${m.exactGames} exact map/mode`:null,m.modeGames?`${m.modeGames} same-mode`:null,m.otherGames?`${m.otherGames} other-mode`:null].filter(Boolean).join(', ');
+    return `<div class="matchup-evidence"><b>${safe(m.name)}</b>: ${outcome} · ${(m.estimate*100).toFixed(1)}% smoothed team rate · ${m.total} records${scope?` (${safe(scope)})`:''}</div>`;
+  }
+
   function renderRecommendations(){
     if(!state.brawlers.length)return;
     if(!$('brawlerSearch')?.value)state.showAllBrawlers=false;
