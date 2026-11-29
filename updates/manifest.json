@@ -1,10 +1,10 @@
 {
-  "version": "ALPHA-7-DRAFT-RECOMMENDATIONS",
-  "notes": "BRAWL IQ ALPHA-7 release. Includes draft recommendation updates, Data Lab UI cleanup, and the in-app updater repair. Existing local database and private settings are not included.",
+  "version": "ALPHA-8-COMPETITIVE-MAP-FILTERS",
+  "notes": "ALPHA-8 fixes map recommendations to use Masters-to-Pro/Corestats evidence, imposes pick-rate and sample-size floors, tightens safe/risky pick and ban filters, and preserves the in-app updater.",
   "files": {
-    "index.html": "b87450fb57a84c594756eac96813a164f58fdd597820ba64e0a754c770e1a5ee",
+    "index.html": "7c976d7c4a79a9e5fef51fe9bcdd5b59dadc71673204a08146b9f4e2c084a9ea",
     "server.py": "d2bb305013d4ae4e6b549ee7a356b9c8cba1283c3284a7829e7661391a195fab",
     "updater.py": "37e85943ce9ee36d824b7af832ba68d10b8688b11370c6bb3c295daff11c8a96",
-    "VERSION": "c373e2bf68fb96d972d14ef7fd8c227e3bb15519fcf06bfe5ada038e2aa49154"
+    "VERSION": "362e19da08b09695feec38b1b03858f815c308c2558b3d11e23c2f71ecfeffea"
   }
 }
