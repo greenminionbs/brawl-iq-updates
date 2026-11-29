@@ -1,9 +1,9 @@
 {
-  "version": "ALPHA-2",
-  "notes": "Corestats Pro Scrim Meta import; separate pick, ban, presence and win-rate signals; ban-only rows contribute to ban advice but not pick strength; imported snapshots are persisted locally across server restarts. No automated Corestats scraping.",
+  "version": "ALPHA-4-PRO-COLLECTOR",
+  "notes": "Adds automatic roster-only Pro scrim and Pro Ranked battle-log collection, separate Pro match storage, and a current Season 51 Ranked map allowlist for recommendation data. Verified BSC ingestion is not active without an official Athlos feed.",
   "files": {
-    "index.html": "251f739a25f9302c9c4ea29ab4f6771013bc262a2378a76c0e4e9a12fe44e773",
-    "server.py": "6f1e39d169e971ea368474d554484e0b81b5600fa309d70f6c30912541798c5d",
-    "VERSION": "50b61e19349463974fdb053c33e156f148f2c2f000d5f2e9a4114cf2b49784cc"
+    "index.html": "2edf1723b6440b50dd3e8406d9e5afbd69acd525dc28226f834869f83c147519",
+    "server.py": "331da93c8ed11acfeac520026ae85f3bc5dd7e4c8e4c2e8c5a2fdd6bbe11cd2c",
+    "VERSION": "633d9e7c026007c978ca96f37c44517ca0b439206ec84a93a4bfb2f0c036baee"
   }
 }
