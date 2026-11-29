@@ -1,9 +1,9 @@
 {
-  "version": "ALPHA-4-PRO-COLLECTOR",
-  "notes": "Adds automatic roster-only Pro scrim and Pro Ranked battle-log collection, separate Pro match storage, and a current Season 51 Ranked map allowlist for recommendation data. Verified BSC ingestion is not active without an official Athlos feed.",
+  "version": "ALPHA-5-PRO-SCRIMS-BSC-PUBLIC-COLLECTOR",
+  "notes": "ALPHA-5 Pro scrim/BSC public-page collector with corrected checksums and safe manual-update behavior. Automatic apply/restart is disabled to prevent the local server being left stopped.",
   "files": {
-    "index.html": "2edf1723b6440b50dd3e8406d9e5afbd69acd525dc28226f834869f83c147519",
-    "server.py": "331da93c8ed11acfeac520026ae85f3bc5dd7e4c8e4c2e8c5a2fdd6bbe11cd2c",
-    "VERSION": "633d9e7c026007c978ca96f37c44517ca0b439206ec84a93a4bfb2f0c036baee"
+    "index.html": "5c44dcfac293db2a72c79d469d34ad7b5bb74a2dd47688de7f73d8a55e97ea59",
+    "server.py": "433f6613d5a05b01214a2dda64908d15dd795d40d7c49957d9023abf016a9599",
+    "VERSION": "1d38fab06552fe13dfc919b47a4b50d8326f4414c3cad9a31752228c53e53a98"
   }
 }
