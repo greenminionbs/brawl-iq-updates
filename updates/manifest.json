@@ -1,8 +1,9 @@
 {
-  "version": "2.6.0",
-  "notes": "BotDrafts-inspired draft workflow: dedicated Stats and Match History tabs, map-specific Brawler appearances and win-rate evidence, sortable Brawler picker, clickable best-pick recommendations with reasons, and Ranked performance in Brawler profiles. Keeps the app's existing six-mode/current map-pool restrictions and does not invent historical pick/ban order.",
+  "version": "ALPHA",
+  "notes": "BRAWL IQ ALPHA \u2014 Team Intelligence preview. Includes composition comparison with evidence notes; role-based starting lanes and matchup targets; mode-specific opening, mid-game and close-out plans; and competitive gadget, Star Power, Hypercharge and gear recommendations for the supported Ranked Brawlers. This is an early-access release: recommendations and match plans require validation in real Ranked matches. The composition index is not a win probability. Existing database and API-key files are not part of this update.",
   "files": {
-    "index.html": "b61e341474ae5f55e234b2e5f9fcf50ed2dbb78d777e0ea6b05ef61c0a769898",
-    "VERSION": "6693435eadb673dda297a0652d241e293e361200bc40db949cf2501d18dd01ee"
+    "index.html": "21f8b3e446d9d85609be38c8da1dae5991b03bb5bdd0f5bca862d870805d177f",
+    "server.py": "41ac797ab477462e4f807a4d61e35b379b34561eaa2af62dac26d2c3f70b6d80",
+    "VERSION": "1921b918b15842c7fdb115078e610263fac85f159c1d8e0ecec3d89a0faa4005"
   }
 }
