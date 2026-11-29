@@ -1,9 +1,8 @@
 {
-  "version": "2.4.0",
-  "notes": "Mythic+ only draft and analytics; six Ranked modes/maps; current-profile median tier filter; Masters/Pro weighting; map-threat ban recommendations; legacy unverified rows archived but excluded.",
+  "version": "2.4.1",
+  "notes": "Fixes the Data Lab analytics DOM crash, restores performance/map/matchup/recent-match tables, and prevents dashboard rendering errors from being reported as a server outage. No backend or local data changes.",
   "files": {
-    "server.py": "8a59d11584847f3b00b76fb2c752d8f3e360ef21ffa7411a5d98aea427ef9e1a",
-    "index.html": "0885bb8fd2fc099168618c92326746efc56c0d7fa0fcbc6bf782d89a13efe729",
-    "VERSION": "2ad7b0c3f0ede58c3165b7a8a5479e890a758d39bfe8683eaef50ce6afad7232"
+    "index.html": "75579ee958ae0172ba39f3ac51ed2621b8993a41ed6766093f97022bcc9458d2",
+    "VERSION": "6d850e3ac42d0dd06bfdcce9151c1e6b40f4cf5272778f63eececea27c78f0b6"
   }
 }
