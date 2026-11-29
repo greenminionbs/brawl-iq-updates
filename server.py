@@ -1527,7 +1527,12 @@ const base={base};const form=document.getElementById('login');const message=docu
                 self._send_json({"ok": True, "configured": bool(repository), "message": "Update source saved." if repository else "Update source cleared."})
                 return
             if path == "/api/update/apply":
-                self._send_json({"error": "Automatic update installation is temporarily disabled because the restart handoff is not reliable. BRAWL IQ is still running. Install the release manually and keep your database and private configuration files."}, 409)
+                try:
+                    from updater import install_update
+                    result = install_update(ROOT, UPDATE_CONFIG_PATH)
+                    self._send_json(result)
+                except Exception as exc:
+                    self._send_json({"error": str(exc)}, 400)
                 return
             if path == "/api/config/key":
                 if PUBLIC_MODE or os.environ.get("SUPERCELL_API_KEY"):

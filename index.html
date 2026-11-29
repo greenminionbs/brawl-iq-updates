@@ -361,7 +361,7 @@
   <div class="panel" style="margin-bottom:16px">
     <div class="panel-head"><div><div class="panel-title">BRAWL IQ app updates</div><div class="panel-kicker">Once connected to the project's GitHub repository, updates download only changed app files. Your matches, API key and settings are kept separately.</div></div><span class="tag yellow" id="updateVersionBadge">ALPHA</span></div>
     <div class="collector-input-row" style="margin-bottom:10px"><input id="updateRepoInput" type="text" spellcheck="false" placeholder="GitHub repository (owner/repository)"><input id="updateBranchInput" type="text" spellcheck="false" value="main" style="max-width:130px"><button class="btn" id="saveUpdateSource">Save update source</button></div>
-    <div class="collector-controls"><button class="btn primary" id="checkUpdates">↻ Check for updates</button><button class="btn" id="applyUpdate" style="display:none">Install update & restart</button></div>
+    <div class="collector-controls"><button class="btn primary" id="checkUpdates">↻ Check for updates</button><button class="btn" id="applyUpdate" style="display:none">Install update (restart required)</button></div>
     <div id="updateMessage" class="collector-status">Update source has not been connected yet. This is a one-time setup.</div>
     <div class="collector-note">The app updater verifies SHA-256 checksums, backs up replaced code files, and never modifies your database or private API-key file. The update source must be a public GitHub repository.</div>
   </div>
@@ -413,10 +413,7 @@
     </div>
   </div>
 
-  <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">6. Discovered player network</div><div class="panel-kicker">Starter tags come from public player leaderboards. Only accounts with a current Mythic+ Ranked profile are eligible; higher current tiers are processed first.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
-    <div id="trackedPlayers" class="tracked-list"><div class="empty-state">Connect your API key and start the crawler to discover players.</div></div>
-  </div>
+  <!-- Discovered-player list removed from Data Lab UI; collection remains active. -->
 
 
 </section>
@@ -688,8 +685,9 @@
       const data=await collectorRequest('/update/check');
       if(!data.configured){updateMessage.className='collector-status';updateMessage.textContent=data.error||'Connect the public GitHub repository once to enable app updates.';return;}
       if(!data.available){updateMessage.className='collector-status good';updateMessage.textContent=`BRAWL IQ is up to date (version ${data.currentVersion}).`;return;}
-      updateMessage.className='collector-status';updateMessage.textContent=`Version ${data.latestVersion} is available (${data.changedCount} app files changed). ${data.releaseNotes||''} Automatic install is temporarily disabled to prevent the local server from being left stopped. Install the release manually.`;
-      $('applyUpdate').style.display='none';
+      updateMessage.className='collector-status';updateMessage.textContent=`Version ${data.latestVersion} is available (${data.changedCount} app files changed). ${data.releaseNotes||''} Select Install update; then restart BRAWL IQ from its Mac launcher.`;
+      $('applyUpdate').style.display='inline-block';
+      $('applyUpdate').disabled=false;
     }catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;}
   }
   $('saveUpdateSource').addEventListener('click',async()=>{
@@ -697,8 +695,16 @@
     catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;}
   });
   $('checkUpdates').addEventListener('click',checkForUpdates);
-  // Automatic apply is intentionally disabled in this release; the previous handoff could stop the local server without restarting it.
-  $('applyUpdate').style.display='none';
+  $('applyUpdate').addEventListener('click',async()=>{
+    const button=$('applyUpdate');button.disabled=true;button.textContent='Installing…';
+    updateMessage.className='collector-status';updateMessage.textContent='Downloading and verifying update files. Keep this window open…';
+    try{
+      const result=await collectorRequest('/update/apply',{method:'POST',body:'{}'});
+      updateMessage.className='collector-status good';
+      updateMessage.textContent=(result.message||'Update installed.')+' Quit BRAWL IQ, then reopen START_BRAWL_IQ.command to load the new version.';
+      button.style.display='none';button.textContent='Install update (restart required)';
+    }catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;button.disabled=false;button.textContent='Retry update';}
+  });
   loadUpdateConfig();
   function saveMatches(){ try{localStorage.setItem('brawliq_matches_v1',JSON.stringify(state.matches.filter(isRankedRecord)));}catch(e){toast('Could not save data in this browser.');} }
   function loadMatches(){
@@ -1113,13 +1119,32 @@
       return {...row,decisive,rate,rawRate:decisive?row.wins/decisive:.5,pickRate:mapPickRate,modePickRate,confidence:eff/(eff+20),totalMapMatches:mapRecords.length};
     }).sort((a,b)=>b.rate-a.rate||b.games-a.games);
   }
+  // Usage floor prevents tiny-sample / near-zero-pick Brawlers from crowding
+  // either safe recommendations or ban suggestions. Rates are expressed as %.
+  const MIN_COMPETITIVE_USAGE_PCT = 0.75;
+  function competitiveUsagePct(meta,mapMeta,mapRow,stats){
+    if(mapMeta?.source==='Imported Pro snapshot' && Number.isFinite(Number(mapMeta.pickRate))) return Number(mapMeta.pickRate);
+    if(meta?.hasData && Number.isFinite(Number(meta.pickRate))) return Number(meta.pickRate);
+    if(mapRow && Number.isFinite(Number(mapRow.pickRate))) return Number(mapRow.pickRate)*100;
+    if(stats && Number(stats.mapGames)>=5 && Number.isFinite(Number(stats.mapPickRate))) return Number(stats.mapPickRate)*100;
+    return 0;
+  }
+  function competitiveWinPct(meta,mapMeta,mapRow){
+    if(mapMeta?.hasData && mapMeta.hasWinData!==false && Number.isFinite(Number(mapMeta.winRate))) return Number(mapMeta.winRate);
+    if(meta?.hasData && Number.isFinite(Number(meta.winRate))) return Number(meta.winRate);
+    if(mapRow && Number.isFinite(Number(mapRow.rawRate))) return Number(mapRow.rawRate)*100;
+    return null;
+  }
   function renderBanRecommendations(records=prepareEvidenceRecords()){
     const el=$('banRecommendations');if(!el)return;
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'';
     const mapRows=mapBrawlerStats(records,map,mode);
     const mapByName=new Map(mapRows.map(x=>[normalize(x.name),x]));
-    const available=state.brawlers.filter(b=>!isUnavailable(b));
+    const available=state.brawlers.filter(b=>!isUnavailable(b)).filter(b=>{
+      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),row=mapByName.get(normalize(b.name));
+      return competitiveUsagePct(meta,mapMeta,row)>=MIN_COMPETITIVE_USAGE_PCT;
+    });
     const firstPick=state.turn==='first';
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
     const firstPickPool=firstPick&&state.accountMode==='account'&&ownedP11.size?available.filter(b=>ownedP11.has(normalize(b.name))):available;
@@ -1449,10 +1474,8 @@
     const accountRestricted=state.accountMode==='account'&&focusSide==='blue';
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
     const pool=state.brawlers.filter(b=>!isUnavailable(b)&&(!accountRestricted||ownedP11.has(normalize(b.name))));
-    const allCandidates=pool.map(b=>({b,...recommendationScore(b,records)})).sort((a,b)=>b.score-a.score);
-    state.draftRankings=allCandidates.map((x,i)=>({...x,rank:i+1}));
-    const bestScore=allCandidates[0]?.score??0;
-    const candidates=allCandidates.filter((x,i)=>i===0||(x.score>=bestScore-9&&(x.mapMeta.hasData||x.conf>=3))).slice(0,6);
+    const allCandidates=pool.map(b=>({b,...recommendationScore(b,records)}));
+    state.draftRankings=allCandidates.slice().sort((a,b)=>b.score-a.score).map((x,i)=>({...x,rank:i+1}));
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'selected mode';
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'selected map';
     const opponentSide=focusSide==='blue'?'red':'blue';
@@ -1461,39 +1484,64 @@
     const rosterLabel=accountRestricted?' · Power 11 owned roster only':state.accountMode==='account'&&focusSide==='red'?' · opponent shown with full roster':'';
     const nextPickNumber=Math.min(6,state.pickHistory.length+1);
     const pickProfile=draftPickProfile(nextPickNumber);
-    $('recIntro').textContent=`${focusLabel} · PICK ${nextPickNumber}/6 · ${map} · ${mode} · ${allyCount} teammate picks · ${enemies} revealed enemy picks${rosterLabel}`;
-    const strategyNote=$('pickStrategyNote');if(strategyNote)strategyNote.textContent=pickProfile.description;
+    const bansComplete=state.bans.length>=6;
+    $('recIntro').textContent=bansComplete?`${focusLabel} · PICK ${nextPickNumber}/6 · ${map} · ${mode} · ${allyCount} teammate picks · ${enemies} revealed enemy picks${rosterLabel}`:`BAN PHASE · ${state.bans.length}/6 bans completed · recommendations unlock after all six bans`;
+    const strategyNote=$('pickStrategyNote');if(strategyNote)strategyNote.textContent=bansComplete?'Three safe picks prioritize established competitive usage and win rate. Two risky picks highlight strong map or matchup upside.': 'Finish all six bans to reveal the three safe picks and two risky picks.';
     renderBrawlerPicker();
+    if(!bansComplete){
+      $('recommendationList').innerHTML='<div class="empty-state">Pick recommendations are hidden until all six bans are complete. Use the ban suggestions below during the ban phase.</div>';
+      $('draftBreakdown').innerHTML='<b>Recommendations locked</b><div>Complete all 3 bans for each team to reveal safe and risky picks.</div>';
+      renderEnemyMatchupReport(records);renderBanRecommendations(records);renderMatchIntelligence(records,map,mode);
+      return;
+    }
+    const ranked=allCandidates.map(x=>{
+      const usage=competitiveUsagePct(x.meta,x.mapMeta,x.stats?.mapRow,x.stats);
+      const win=competitiveWinPct(x.meta,x.mapMeta,null);
+      const reliability=x.mapMeta?.source==='Imported Pro snapshot'?clamp((Number(x.mapMeta.played)||0)/30,0,1):Number(x.meta?.reliability)||0;
+      const adjustedWin=win===null?50:50+(win-50)*Math.max(.15,reliability);
+      const usageSignal=clamp(Math.log1p(usage)/Math.log1p(12),0,1);
+      const safeScore=adjustedWin*.58+usageSignal*100*.27+x.score*.15;
+      const matchupRows=(x.stats?.enemyMatchups||[]).filter(m=>m.total>=3&&m.confidence>=.18);
+      const matchupUpside=matchupRows.length?Math.max(...matchupRows.map(m=>m.combinedFit)):.5;
+      const publicUpside=(x.publicMatchups||[]).some(m=>m.outcome==='beats'&&m.confidence>=.35);
+      const mapUpside=x.mapMeta?.hasData&&Number(x.mapMeta.winRate)>=54;
+      const modeUpside=x.meta?.hasData&&Number(x.meta.winRate)>=55&&Number(x.meta.reliability)>=.25;
+      const riskyEvidence=publicUpside||mapUpside||modeUpside||matchupUpside>=.56;
+      return {...x,usagePct:usage,winPct:win,adjustedWin,safeScore,matchupUpside,riskyEvidence};
+    });
+    // Safe pool must have real usage and win-rate evidence; low-usage outliers are excluded.
+    const safePicks=ranked.filter(x=>x.usagePct>=MIN_COMPETITIVE_USAGE_PCT&&x.winPct!==null)
+      .sort((a,b)=>b.safeScore-a.safeScore).slice(0,3);
+    const safeIds=new Set(safePicks.map(x=>String(x.b.id)));
+    // Risky pool favors specific map/matchup upside; usage may be lower, but evidence must exist.
+    const riskyPicks=ranked.filter(x=>!safeIds.has(String(x.b.id))&&x.riskyEvidence)
+      .sort((a,b)=>{
+        const aRisk=a.matchupUpside*.45+(a.mapMeta?.hasData?Number(a.mapMeta.winRate)/100*.35:0)+(a.meta?.hasData?Number(a.meta.winRate)/100*.20:0)+(a.score/100*.10);
+        const bRisk=b.matchupUpside*.45+(b.mapMeta?.hasData?Number(b.mapMeta.winRate)/100*.35:0)+(b.meta?.hasData?Number(b.meta.winRate)/100*.20:0)+(b.score/100*.10);
+        return bRisk-aRisk;
+      }).slice(0,2);
+    const display=[...safePicks.map((x,i)=>({...x,group:'SAFE',groupRank:i+1})),...riskyPicks.map((x,i)=>({...x,group:'RISKY',groupRank:i+1}))];
     if(accountRestricted&&!state.accountBrawlers.length){
       $('recommendationList').innerHTML='<div class="empty-state">Load a player tag above to calculate recommendations from that account’s Power 11 Brawlers.</div>';
-    }else if(accountRestricted&&!candidates.length){
-      $('recommendationList').innerHTML='<div class="empty-state">No eligible Power 11 picks remain in this draft. Check the account roster or switch to Competitive Best Picks.</div>';
+    }else if(!display.length){
+      $('recommendationList').innerHTML='<div class="empty-state">Not enough competitive usage and performance evidence for this map and mode. No picks are being guessed.</div>';
     }else{
-      $('recommendationList').innerHTML=candidates.length?candidates.map((x,i)=>{
-        const matchupHtml=[...x.stats.enemyMatchups.map(matchupLine),...x.publicMatchups.map(m=>`<div class="matchup-evidence"><b>${safe(m.candidate)}</b> ${m.outcome==='beats'?'has a favorable map matchup into':'has a difficult map matchup into'} <b>${safe(m.enemy)}</b> · ${m.games} published battles</div>`)].join('');
-        const mapEvidence=x.mapMeta.source==='Imported Pro snapshot'?`Imported Pro · ${x.mapMeta.played} picks · ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.presenceRate.toFixed(1)}% presence · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.stats.mapGames?`${(x.stats.mapRate*100).toFixed(1)}% adjusted local map WR · ${x.stats.mapGames} games`:'No local map sample';
-        const mapMetaEvidence=x.mapMeta.hasData?(x.mapMeta.source==='Imported Pro snapshot'?`Imported Pro #${x.mapMeta.rank} · ${x.mapMeta.windowDays}-day sample`:`Masters–Pro map #${x.mapMeta.rank}: ${x.mapMeta.winRate.toFixed(1)}% WR`):x.mapMeta.importedSnapshot?'Not in imported Pro map sample':'No published map top-five result';
-        const metaEvidence=x.meta.hasData?`${x.meta.winRate.toFixed(1)}% mode WR · ${x.meta.pickRate.toFixed(1)}% mode pick rate · ${Math.round(x.meta.reliability*100)}% support`: 'No mode-level competitive prior';
-        const trioEvidence=x.stats.trio.games?` · ${x.stats.trio.games} exact trio games` : '';
-        const reasons=[['Map performance',x.mapSignal],['Competitive win-rate prior',x.metaSignal],['Pick-frequency signal',x.popularitySignal],['Team synergy',x.synergySignal],['Composition fit',x.compositionSignal],['Revealed enemy matchup',x.counter]];
-        const reasonsHtml=reasons.map(([label,value])=>`<span>${safe(label)}<b>${value}/100</b></span>`).join('');
-        const counterConfidence=`${Math.round(x.counterConfidence*100)}% revealed-matchup evidence`;
-        const futureLine=x.futureCounter.name?`<div class="rec-risk-line">Potential counter reply: ${safe(x.futureCounter.name)} · ${x.futureCounter.games} ${safe(x.futureCounter.source||'observed')} records</div>`:'';
-        return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt="${safe(x.b.name)}"><div><div class="rec-rank">#${i+1} · ${i===0?'BEST PICK':i===1?'2ND BEST':'NEXT BEST OPTION'}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(className(x.b))} · ${safe(mapEvidence)} · ${safe(x.evidence)}${safe(trioEvidence)}</div><div class="rec-meta-line">${safe(mapMetaEvidence)} · ${safe(metaEvidence)} · Snapshot ${COMPETITIVE_META.updated}</div><div class="score-line"><span>Draft fit index · not a win probability</span><b>${x.score}/100</b></div><div class="scorebar"><span style="width:${x.score}%"></span></div>${matchupHtml?`<div class="enemy-lines">${matchupHtml}</div>`:''}${futureLine}<div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button><span class="panel-kicker">${safe(counterConfidence)}</span></div><details><summary>Why this pick?</summary><div class="rec-reasons">${reasonsHtml}</div><div class="panel-kicker" style="margin-top:7px">This rank is for Pick ${x.pickNumber}/6: ${safe(x.pickProfile.title)}. Win rate and pick frequency both matter; low-usage evidence is shrunk toward average, and local pick rates gain weight only as the map sample grows. Team fit and direct matchup evidence change with the current draft. Class balance is only a small composition nudge, not a counter claim.</div></details></div></div>`;
-      }).join(''):'<div class="empty-state">No available picks remain.</div>';
+      // Rebuild with explicit group headings so the two recommendation types are visually distinct.
+      const renderGroup=(items,label,desc)=>items.length?`<div class="panel-kicker" style="margin:10px 0 8px;font-weight:900">${label} <span style="font-weight:500">· ${desc}</span></div>${items.map(x=>{
+        const mapText=x.mapMeta.source==='Imported Pro snapshot'?`${x.mapMeta.pickRate.toFixed(1)}% Pro pick · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.stats.mapGames?`${(x.stats.mapRate*100).toFixed(1)}% local map WR · ${x.stats.mapGames} games`:'Map evidence limited';
+        const matchup=(x.publicMatchups||[]).filter(m=>m.outcome==='beats').map(m=>`Strong published matchup into ${m.enemy}`).join(' · ');
+        return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt=""><div><div class="rec-rank">${label} ${x.groupRank}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(mapText)} · ${x.usagePct.toFixed(1)}% usage · ${x.winPct===null?'WR n/a':x.winPct.toFixed(1)+'% WR'}</div><div class="rec-meta-line">Draft fit ${x.score}/100${matchup?' · '+safe(matchup):''}</div><div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button></div><details><summary>Why this pick?</summary><div class="rec-reasons">${[['Map performance',x.mapSignal],['Competitive win rate',x.metaSignal],['Pick frequency',x.popularitySignal],['Team synergy',x.synergySignal],['Composition fit',x.compositionSignal],['Revealed matchup',x.counter]].map(([k,v])=>`<span>${safe(k)}<b>${v}/100</b></span>`).join('')}</div></details></div></div>`;
+      }).join('')}`:'';
+      $('recommendationList').innerHTML=renderGroup(safePicks,'SAFE PICKS','3 proven options prioritized by usage + win rate')+renderGroup(riskyPicks,'RISKY PICKS','2 higher-upside map / matchup options')||'<div class="empty-state">Not enough reliable evidence for recommendations.</div>';
     }
-    renderEnemyMatchupReport(records);renderBanRecommendations(records);
-    renderMatchIntelligence(records,map,mode);
-    const top=candidates[0];
+    renderEnemyMatchupReport(records);renderBanRecommendations(records);renderMatchIntelligence(records,map,mode);
+    const top=safePicks?.[0]||riskyPicks?.[0];
     if(top){
-      const seat=focusSide==='blue'?'Your team':focusSide==='red'?'Opponent':'draft complete';
       const warnings=focusSide?compositionWarnings(state[focusSide],state[focusSide==='blue'?'red':'blue'],mode):[];
-      const warningHtml=warnings.length?`<div style="margin-top:9px;color:#ffcf82"><b>Composition watch-outs</b>${warnings.map(x=>`<div>• ${safe(x)}</div>`).join('')}</div>`:'<div style="margin-top:8px;color:#80edbc">• No major composition warning from the current picks.</div>';
-      $('draftBreakdown').innerHTML=`<b>Why ${safe(top.b.name)} ranks first</b><div>• Draft slot: <b>Pick ${top.pickNumber}/6 · ${safe(top.pickProfile.title)}</b></div><div>• Competitive prior: <b>${top.meta.hasData?`${top.meta.winRate.toFixed(1)}% WR · ${top.meta.pickRate.toFixed(1)}% pick rate · ${Math.round(top.meta.reliability*100)}% support`:'no published mode-level sample'}</b></div><div>• Local map usage: <b>${(top.stats.mapPickRate*100).toFixed(1)}% of map matches · ${top.stats.mapMatches} matches</b></div><div>• Map fit: <b>${top.mapSignal}/100</b></div><div>• Pick popularity: <b>${top.popularitySignal}/100</b></div><div>• Team synergy / composition: <b>${top.synergySignal}/100 · ${top.compositionSignal}/100</b></div><div>• Revealed enemy matchup: <b>${top.counter}/100</b> (${Math.round(top.counterConfidence*100)}% evidence support)</div><div>• Future counter exposure penalty: <b>${top.futurePenalty.toFixed(1)} points</b></div><div>• Local observations: <b>${top.conf}</b></div><div>• Evidence: <b>${top.mapMeta.source==='Imported Pro snapshot'?`Imported Pro scrims (${top.mapMeta.windowDays}-day sample, ${top.mapMeta.asOf})`:'dated competitive snapshot and local match records'}</b>.</div>${warningHtml}`;
-    }else if(accountRestricted){
-      $('draftBreakdown').innerHTML='<b>Account filter active</b><div>Only Power 11 Brawlers from the connected public profile are eligible for your team’s picks.</div>';
-    }
+      $('draftBreakdown').innerHTML=`<b>Top safe pick: ${safe(top.b.name)}</b><div>• Usage: <b>${top.usagePct.toFixed(1)}%</b></div><div>• Win rate: <b>${top.winPct===null?'N/A':top.winPct.toFixed(1)+'%'}</b></div><div>• Draft fit: <b>${top.score}/100</b></div>${warnings.map(x=>`<div>• ${safe(x)}</div>`).join('')}`;
+    }else $('draftBreakdown').innerHTML='<b>Limited sample</b><div>No safe pick meets the minimum usage and win-rate evidence threshold.</div>';
   }
+
   $('recommendationList').addEventListener('click',e=>{
     const btn=e.target.closest('[data-pick-suggest]');if(!btn||btn.disabled)return;
     const candidate=state.brawlers.find(b=>String(b.id)===String(btn.dataset.pickSuggest));if(!candidate)return;
