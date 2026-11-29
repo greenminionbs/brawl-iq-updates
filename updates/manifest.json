@@ -1,0 +1,12 @@
+{
+  "version": "2.1.0",
+  "notes": "BRAWL IQ update",
+  "files": {
+    "server.py": "6b657774b22073c1f0bee386f280059764673088d8c1ffabda9337b8782eb278",
+    "index.html": "06307ebf8e2596f9e5fabbd0442c858c7996338f6e515bb94421cc4e816246cb",
+    "START_BRAWL_IQ.command": "3c2fc6420265b1e49d39358aea92b93cecc225c1a06e6d22d451593477a3afee",
+    "updater.py": "e3b17c3dbcf80341c22f09b8aac61679647c7a15484806d69f0ff384c84c74ad",
+    "VERSION": "c89b87c262e9d5ffd20e73aac74a1772adcc9f5a21682cc33adcf5086e5fef5c",
+    "README-START-HERE.txt": "7cdc09ee4f4ad610ae21dc7a58546f93f7d73ed77ee28cd1a965a259435ae33d"
+  }
+}
