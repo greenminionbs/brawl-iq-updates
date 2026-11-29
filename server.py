@@ -1527,26 +1527,7 @@ const base={base};const form=document.getElementById('login');const message=docu
                 self._send_json({"ok": True, "configured": bool(repository), "message": "Update source saved." if repository else "Update source cleared."})
                 return
             if path == "/api/update/apply":
-                from updater import check_for_updates
-                status = check_for_updates()
-                if not status.get("available"):
-                    self._send_json({"error": "BRAWL IQ is already up to date."}, 409)
-                    return
-                log_path = DATA_DIR / "brawl_iq_updater.log"
-                log_handle = log_path.open("a", encoding="utf-8")
-                try:
-                    subprocess.Popen(
-                        [sys.executable, str(ROOT / "updater.py"), "--apply-and-restart", "--parent-pid", str(os.getpid())],
-                        cwd=str(ROOT), env=os.environ.copy(), stdin=subprocess.DEVNULL,
-                        stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
-                    )
-                finally:
-                    log_handle.close()
-                self._send_json({"ok": True, "message": f"Installing BRAWL IQ {status.get('latestVersion')} and restarting."}, 202)
-                def stop_for_update(server_obj):
-                    time.sleep(1.0)
-                    server_obj.shutdown()
-                threading.Thread(target=stop_for_update, args=(self.server,), daemon=True).start()
+                self._send_json({"error": "Automatic update installation is temporarily disabled because the restart handoff is not reliable. BRAWL IQ is still running. Install the release manually and keep your database and private configuration files."}, 409)
                 return
             if path == "/api/config/key":
                 if PUBLIC_MODE or os.environ.get("SUPERCELL_API_KEY"):

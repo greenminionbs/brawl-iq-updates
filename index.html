@@ -787,8 +787,8 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
       const data=await collectorRequest('/update/check');
       if(!data.configured){updateMessage.className='collector-status';updateMessage.textContent=data.error||'Connect the public GitHub repository once to enable app updates.';return;}
       if(!data.available){updateMessage.className='collector-status good';updateMessage.textContent=`BRAWL IQ is up to date (version ${data.currentVersion}).`;return;}
-      updateMessage.className='collector-status good';updateMessage.textContent=`Version ${data.latestVersion} is available (${data.changedCount} app files changed). ${data.releaseNotes||''}`;
-      $('applyUpdate').style.display='inline-block';
+      updateMessage.className='collector-status';updateMessage.textContent=`Version ${data.latestVersion} is available (${data.changedCount} app files changed). ${data.releaseNotes||''} Automatic install is temporarily disabled to prevent the local server from being left stopped. Install the release manually.`;
+      $('applyUpdate').style.display='none';
     }catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;}
   }
   $('saveUpdateSource').addEventListener('click',async()=>{
@@ -796,12 +796,8 @@ Example: Najia    27    18%    87%    98%    56%    15–12"></textarea></div>
     catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;}
   });
   $('checkUpdates').addEventListener('click',checkForUpdates);
-  $('applyUpdate').addEventListener('click',async()=>{
-    if(!confirm('Install the latest BRAWL IQ update? The app will briefly close and reopen. Your database, API key and settings will be preserved.'))return;
-    updateMessage.className='collector-status';updateMessage.textContent='Installing update. BRAWL IQ will restart and reopen in your browser…';$('applyUpdate').disabled=true;
-    try{await collectorRequest('/update/apply',{method:'POST',body:'{}'});}
-    catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;$('applyUpdate').disabled=false;}
-  });
+  // Automatic apply is intentionally disabled in this release; the previous handoff could stop the local server without restarting it.
+  $('applyUpdate').style.display='none';
   loadUpdateConfig();
   function saveMatches(){ try{localStorage.setItem('brawliq_matches_v1',JSON.stringify(state.matches.filter(isRankedRecord)));}catch(e){toast('Could not save data in this browser.');} }
   function loadMatches(){
