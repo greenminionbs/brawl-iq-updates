@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07110d">
+<meta name="description" content="BRAWL IQ — Brawl Stars draft intelligence by Greenminion."><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<title>BRAWL IQ — Brawl Stars Draft Intelligence by Greenminion</title>
+<style>
+:root{--bg:#090d17;--panel:#111827;--panel2:#151f31;--line:#26354b;--muted:#8c9bb2;--text:#edf3ff;--cyan:#4dd9f5;--blue:#638cff;--green:#4de0a2;--yellow:#ffcc66;--red:#ff6b7f;--radius:16px;--shadow:0 18px 45px rgba(0,0,0,.24)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 500px at 74% -8%,rgba(52,130,75,.16),transparent 65%),radial-gradient(700px 450px at -10% 35%,rgba(83,190,90,.08),transparent 70%),var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer}a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}.app{max-width:1500px;margin:0 auto;padding:0 28px 48px}.topbar{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(135,164,205,.14);gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.13em;font-size:17px;white-space:nowrap}.brandmark{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#9cff57,#27b66a);display:grid;place-items:center;color:#07170d;font-weight:1000;font-size:18px;box-shadow:0 6px 24px rgba(75,220,105,.25)}.brand small{display:block;letter-spacing:.16em;font-size:8px;color:var(--muted);font-weight:700;margin-top:1px}.nav{display:flex;gap:5px;align-items:center}.nav button{border:0;background:transparent;color:#98a8bf;padding:10px 13px;border-radius:10px;font-size:12px;font-weight:750;letter-spacing:.03em}.nav button:hover,.nav button.active{background:#1a2940;color:#fff}.righthead{display:flex;align-items:center;gap:10px}.status-pill{font-size:10px;color:#a8bacf;border:1px solid var(--line);padding:7px 10px;border-radius:30px;display:flex;align-items:center;gap:7px;white-space:nowrap}.dot{width:7px;height:7px;border-radius:50%;background:var(--yellow);display:inline-block}.dot.live{background:var(--green);box-shadow:0 0 10px rgba(77,224,162,.55)}.dot.off{background:var(--red)}.page{display:none;padding-top:28px}.page.active{display:block}.eyebrow{color:var(--cyan);font-size:10px;font-weight:900;letter-spacing:.2em;text-transform:uppercase}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:14px 0 24px}.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.02;margin:8px 0 12px;font-weight:900}.hero h1 span{background:linear-gradient(90deg,#e9f4ff 20%,#5fdcf3 66%,#7195ff);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{margin:0;color:var(--muted);max-width:620px;font-size:14px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#172339;color:#dce8fb;padding:10px 14px;border-radius:10px;font-weight:800;font-size:12px;transition:.15s}.btn:hover{transform:translateY(-1px);border-color:#54779e;background:#1d304b}.btn.primary{background:linear-gradient(135deg,#45d5e9,#668bff);border:0;color:#061222;box-shadow:0 7px 22px rgba(55,173,230,.18)}.btn.ghost{background:transparent}.btn.danger{color:#ff9aaa;border-color:rgba(255,107,127,.3);background:rgba(255,107,127,.08)}.btn.small{padding:7px 10px;font-size:11px}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}.grid{display:grid;gap:16px}.stats-row{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.stat-card,.panel{background:linear-gradient(180deg,rgba(21,32,50,.95),rgba(14,22,36,.97));border:1px solid rgba(124,153,192,.17);border-radius:var(--radius);box-shadow:var(--shadow)}.stat-card{padding:17px 18px}.stat-label{color:var(--muted);font-size:10px;letter-spacing:.13em;text-transform:uppercase;font-weight:850}.stat-value{font-size:28px;letter-spacing:-.04em;font-weight:900;margin:7px 0 2px}.stat-sub{font-size:10px;color:#8293aa}.panel{padding:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.panel-title{font-size:14px;font-weight:900;letter-spacing:-.01em}.panel-kicker{font-size:10px;color:var(--muted);margin-top:3px}.tag{font-size:9px;border-radius:6px;padding:4px 7px;background:rgba(77,217,245,.1);border:1px solid rgba(77,217,245,.2);color:#80e8f7;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.tag.green{background:rgba(77,224,162,.1);border-color:rgba(77,224,162,.2);color:#79edbc}.tag.yellow{background:rgba(255,204,102,.1);border-color:rgba(255,204,102,.2);color:#ffdc9a}.tag.red{background:rgba(255,107,127,.1);border-color:rgba(255,107,127,.2);color:#ff9aaa}.draft-layout{grid-template-columns:minmax(0,1.65fr) minmax(310px,.85fr);align-items:start}.draft-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.control{display:flex;flex-direction:column;gap:6px;min-width:150px;flex:1}.control label{font-size:9px;color:var(--muted);font-weight:900;letter-spacing:.12em;text-transform:uppercase}.control select,.searchbox,.control input{width:100%;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:11px 12px;border-radius:9px;outline:none}.control select:focus,.searchbox:focus{border-color:#4dd9f5}.draft-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 14px}.segmented{display:flex;padding:3px;border-radius:10px;background:#0b1422;border:1px solid var(--line);gap:3px}.segmented button{border:0;border-radius:7px;padding:8px 12px;background:transparent;color:#8fa2bb;font-size:10px;font-weight:850}.segmented button.active{background:#263b59;color:#fff}.draft-board{display:grid;grid-template-columns:1fr 1fr;gap:12px}.team{padding:13px;border-radius:13px;background:rgba(7,14,25,.58);border:1px solid rgba(124,153,192,.14);min-width:0}.team.blue{border-top:2px solid #6090ff}.team.red{border-top:2px solid #ff7187}.team-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.team-name{font-size:11px;font-weight:900;letter-spacing:.09em}.team.blue .team-name{color:#8baaff}.team.red .team-name{color:#ff97a6}.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.slot{border:1px dashed #34445c;border-radius:9px;min-height:111px;background:#101a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative;padding:7px;text-align:center;cursor:pointer;min-width:0}.slot:hover{border-color:#6e91bd;background:#15243a}.slot.filled{border-style:solid;border-color:#3c5678;background:linear-gradient(180deg,#1b2a40,#111c2d)}.slot img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 5px 6px rgba(0,0,0,.4))}.slot strong{font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.slot .empty-plus{font-size:23px;color:#657991}.slot small{font-size:8px;color:var(--muted)}.slot .remove{position:absolute;top:3px;right:5px;border:0;background:transparent;color:#ff94a3;font-size:15px;padding:0 3px}.versus{height:30px;display:flex;align-items:center;justify-content:center;color:#71849f;font-size:10px;font-weight:1000;letter-spacing:.2em}.ban-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid rgba(124,153,192,.12)}.ban-label{font-size:9px;color:var(--muted);font-weight:900;letter-spacing:.12em;margin-right:3px}.ban-chip{display:flex;align-items:center;gap:5px;border:1px solid rgba(255,107,127,.25);background:rgba(255,107,127,.07);padding:4px 7px;border-radius:7px;color:#ff9cac;font-size:9px}.ban-chip img{width:19px;height:19px;object-fit:contain}.ban-empty{color:#5f6f86;font-size:10px}.picker{margin-top:17px}.picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}.search-wrap{position:relative;flex:1;min-width:170px}.search-wrap .searchbox{padding-left:33px}.search-icon{position:absolute;left:11px;top:10px;color:#6f8199}.picker-filters{display:flex;gap:6px;flex-wrap:wrap}.filter-btn{border:1px solid var(--line);background:transparent;color:#8ea0b8;border-radius:7px;padding:7px 9px;font-size:9px;font-weight:850}.filter-btn.active{border-color:#47759e;background:#162a40;color:#b4ebf3}.brawler-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;max-height:430px;overflow:auto;padding:2px 3px 5px 0}.brawler-tile{background:#101b2b;border:1px solid rgba(115,145,184,.14);border-radius:9px;padding:6px 4px 7px;min-width:0;text-align:center;color:#d7e2f3;position:relative;transition:.12s}.brawler-tile:hover{border-color:#55cce4;transform:translateY(-2px)}.brawler-tile img{width:100%;max-width:65px;height:60px;object-fit:contain;display:block;margin:0 auto 3px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}.brawler-tile span{font-size:9px;font-weight:800;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brawler-tile small{font-size:8px;color:#7f91a9}.brawler-tile .mini-mark{position:absolute;top:4px;right:5px;font-size:8px;color:#ff8c9d}.recommendations{position:sticky;top:16px}.rec-intro{font-size:11px;color:var(--muted);margin:-5px 0 13px}.rec-card{display:grid;grid-template-columns:58px 1fr;gap:11px;padding:11px;border:1px solid rgba(114,147,190,.16);border-radius:11px;background:rgba(8,15,26,.6);margin-bottom:9px}.rec-card img{width:58px;height:58px;object-fit:contain}.rec-rank{font-size:9px;color:var(--cyan);font-weight:900;letter-spacing:.08em}.rec-name{font-size:13px;font-weight:900;margin:2px 0}.rec-desc{font-size:10px;color:#9aabc0;line-height:1.4}.score-line{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:9px;color:#aab8ca}.scorebar{height:4px;border-radius:5px;background:#26364b;overflow:hidden;margin-top:4px}.scorebar span{display:block;height:100%;background:linear-gradient(90deg,#45d5e9,#728aff);border-radius:5px}.why-list{margin-top:12px;padding-top:11px;border-top:1px solid rgba(120,148,187,.14);font-size:10px;color:#96a8bd}.why-list div{display:flex;gap:7px;margin:5px 0}.why-list b{color:#d4e3f8;font-weight:750}.data-note{display:flex;gap:9px;padding:11px;border-radius:9px;background:rgba(255,204,102,.07);border:1px solid rgba(255,204,102,.19);color:#e6c98f;font-size:10px;line-height:1.5;margin-top:12px}.data-note strong{color:#ffe4ae}.empty-state{color:#71849c;font-size:11px;padding:20px;text-align:center;border:1px dashed #34465f;border-radius:10px}.section-grid{grid-template-columns:1fr 1fr}.brawler-browser{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}.brawler-browser .brawler-grid{grid-template-columns:repeat(8,minmax(0,1fr));max-height:none}.detail-panel{position:sticky;top:16px}.detail-portrait{height:155px;display:grid;place-items:center;background:radial-gradient(circle,rgba(81,140,255,.22),transparent 65%);border-radius:12px}.detail-portrait img{max-height:145px;max-width:100%;object-fit:contain}.detail-name{font-size:20px;font-weight:950;margin:10px 0 3px}.detail-meta{font-size:10px;color:var(--muted)}.detail-desc{font-size:11px;color:#acbbce;margin:12px 0;line-height:1.55}.ability{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(120,148,187,.12)}.ability img{width:32px;height:32px;object-fit:contain}.ability strong{display:block;font-size:10px}.ability span{display:block;font-size:9px;color:var(--muted);line-height:1.4}.map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.map-card{border:1px solid rgba(124,153,192,.17);border-radius:12px;overflow:hidden;background:#0d1727}.map-art{height:105px;background:#17243a;position:relative}.map-art img{width:100%;height:100%;object-fit:cover;opacity:.78}.map-art .mode-chip{position:absolute;bottom:7px;left:8px;background:rgba(5,11,20,.8);border:1px solid rgba(255,255,255,.12);padding:4px 7px;border-radius:6px;font-size:9px;font-weight:850}.map-info{padding:10px}.map-info strong{font-size:11px}.map-info small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.map-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.map-list-item{padding:11px;border:1px solid rgba(124,153,192,.14);border-radius:9px;background:#0d1727;display:flex;gap:10px;align-items:center}.map-list-item img{width:50px;height:36px;object-fit:cover;border-radius:5px}.map-list-item strong{font-size:10px}.map-list-item small{display:block;color:var(--muted);font-size:8px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:530px}th{text-align:left;color:#7f91a9;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:10px;border-bottom:1px solid var(--line)}td{padding:10px;border-bottom:1px solid rgba(124,153,192,.1);font-size:11px;color:#d6e1f1}tbody tr:hover{background:rgba(79,133,193,.06)}.up{color:var(--green)}.down{color:var(--red)}.upload-zone{border:1px dashed #45617f;border-radius:12px;padding:25px;text-align:center;background:rgba(11,22,38,.45)}.upload-zone input{max-width:100%;color:var(--muted);font-size:10px}.upload-zone h3{font-size:14px;margin:8px 0}.upload-zone p{max-width:540px;margin:0 auto 14px;color:var(--muted);font-size:10px}.code-sample{white-space:pre;overflow:auto;padding:12px;border-radius:9px;background:#080f1b;border:1px solid rgba(124,153,192,.13);font:10px/1.5 ui-monospace,SFMono-Regular,monospace;color:#a7c8e9}.notice{border:1px solid rgba(77,217,245,.18);background:rgba(77,217,245,.055);border-radius:10px;padding:12px;color:#a8c5d8;font-size:10px;line-height:1.55}.footer{border-top:1px solid rgba(135,164,205,.13);margin-top:35px;padding-top:17px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#6e8099;font-size:9px}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#203550;border:1px solid #4b7196;color:#e9f4ff;padding:10px 15px;border-radius:10px;box-shadow:var(--shadow);font-size:11px;z-index:20;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}.skeleton{height:300px;border-radius:12px;background:linear-gradient(90deg,#121d2d,#1a2a40,#121d2d);background-size:200% 100%;animation:shimmer 1.4s infinite}@keyframes shimmer{to{background-position:-200% 0}}.hidden{display:none!important}
+@media(max-width:1100px){.nav button{padding:9px 8px}.brawler-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.brawler-browser .brawler-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.draft-layout{grid-template-columns:minmax(0,1.4fr) minmax(285px,.8fr)}}
+@media(max-width:850px){.app{padding:0 16px 35px}.topbar{height:auto;min-height:70px;flex-wrap:wrap;padding:15px 0}.nav{order:3;width:100%;overflow:auto}.righthead{margin-left:auto}.draft-layout,.brawler-browser{grid-template-columns:1fr}.recommendations,.detail-panel{position:static}.brawler-browser .brawler-grid{grid-template-columns:repeat(7,minmax(0,1fr))}.map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.section-grid{grid-template-columns:1fr}}
+@media(max-width:580px){.app{padding:0 11px 26px}.hero{align-items:flex-start;flex-direction:column}.hero h1{font-size:37px}.stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-value{font-size:24px}.draft-board{grid-template-columns:1fr}.brawler-grid,.brawler-browser .brawler-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.map-grid,.map-list{grid-template-columns:1fr}.draft-toolbar{align-items:flex-start;flex-direction:column}.status-pill{font-size:8px}.topbar{gap:8px}.brand{font-size:14px}}
+
+/* Local battle collector */
+.collector-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:16px;margin-bottom:16px}
+.collector-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.collector-input-row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.collector-input-row input{flex:1;min-width:180px;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:11px 12px;border-radius:9px;outline:none}
+.collector-input-row input:focus{border-color:var(--cyan)}
+.collector-note{font-size:11px;line-height:1.55;color:var(--muted);margin-top:10px}
+.collector-status{padding:11px 13px;border:1px solid rgba(77,217,245,.18);border-radius:10px;background:rgba(77,217,245,.06);font-size:11px;color:#b8dce8;margin-top:12px}
+.collector-status.error{border-color:rgba(255,107,127,.28);background:rgba(255,107,127,.07);color:#ffb0bc}
+.collector-status.good{border-color:rgba(77,224,162,.24);background:rgba(77,224,162,.07);color:#9df0c8}
+.tracked-list{display:flex;flex-direction:column;gap:8px}
+.tracked-player{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px solid rgba(124,153,192,.15);border-radius:10px;background:rgba(7,14,25,.4)}
+.tracked-player strong{font-size:12px}.tracked-player small{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+.tracked-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.collector-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.collector-controls label{font-size:10px;color:var(--muted);font-weight:800}
+.collector-controls select{background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+.collector-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.collector-kpi{background:#0c1625;border:1px solid rgba(124,153,192,.13);padding:10px;border-radius:9px}
+.collector-kpi b{display:block;font-size:18px}.collector-kpi span{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+@media(max-width:900px){.collector-top,.collector-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.collector-kpis{grid-template-columns:1fr 1fr}.tracked-player{align-items:flex-start;flex-direction:column}.app{padding-left:14px;padding-right:14px}}
+
+
+.enemy-report{margin-top:14px;padding:12px;border:1px solid rgba(77,217,245,.18);background:rgba(8,15,26,.52);border-radius:11px}.enemy-report-head{font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#9deaf5;margin-bottom:7px}.enemy-report-sub{font-size:9px;color:#8fa2bb;line-height:1.45;margin-bottom:10px}.enemy-report-group{padding:9px 0;border-top:1px solid rgba(120,148,187,.12)}.enemy-report-group:first-of-type{border-top:0}.enemy-report-enemy{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:900;margin-bottom:7px}.enemy-report-enemy img{width:25px;height:25px;object-fit:contain}.enemy-report-pick{display:grid;grid-template-columns:18px 1fr auto;gap:7px;align-items:center;margin:6px 0;font-size:10px}.enemy-report-pick strong{color:#e0ebfb}.enemy-report-pick small{color:#91a4bd;font-size:9px;text-align:right}.enemy-report-pick .rank{color:#56d8ed;font-weight:900}.matchup-evidence{font-size:9px;color:#91a4bd;margin-top:5px;line-height:1.4;padding-top:5px;border-top:1px solid rgba(120,148,187,.1)}.matchup-evidence b{color:#d8e7fa}.rec-card .enemy-lines{margin-top:7px;padding-top:6px;border-top:1px solid rgba(120,148,187,.12);font-size:9px;color:#a5b7ce;line-height:1.5}.rec-card .enemy-lines strong{color:#dceafa}.rec-card .enemy-lines .no-data{color:#d9b96f}
+@media(max-width:700px){.enemy-report-pick{grid-template-columns:16px 1fr}.enemy-report-pick small{grid-column:2;text-align:left}}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand"><div class="brandmark">B</div><div>BRAWL IQ<small>DRAFT INTELLIGENCE BY GREENMINION</small></div></div>
+  <nav class="nav" aria-label="Main navigation">
+    <button class="active" data-page="draft">DRAFT LAB</button>
+    <button data-page="brawlers">BRAWLERS</button>
+    <button data-page="maps">MAP INTEL</button>
+    <button data-page="data">DATA LAB</button>
+  </nav>
+  <div class="righthead"><div class="status-pill"><span id="apiDot" class="dot"></span><span id="apiStatus">CONNECTING TO GAME DATA</span></div></div>
+</header>
+
+<main>
+<section id="page-draft" class="page active">
+  <div class="hero">
+    <div><div class="eyebrow">01 / ranked preparation</div><h1>Draft with an <span>edge.</span></h1><p>Build both comps, track bans, and compare the best remaining picks. Recommendations explain their reasoning instead of pretending a draft score is a guaranteed win.</p></div>
+    <div class="hero-actions"><button class="btn ghost" id="clearDraft">↺ Reset draft</button><button class="btn primary" id="goData">＋ Add match data</button></div>
+  </div>
+  <div class="grid stats-row">
+    <div class="stat-card"><div class="stat-label">Brawlers loaded</div><div id="statBrawlers" class="stat-value">—</div><div class="stat-sub">Live game metadata</div></div>
+    <div class="stat-card"><div class="stat-label">Available maps</div><div id="statMaps" class="stat-value">—</div><div class="stat-sub">From public game data</div></div>
+    <div class="stat-card"><div class="stat-label">Matches in your dataset</div><div id="statMatches" class="stat-value">0</div><div class="stat-sub">Collected + imported</div></div>
+    <div class="stat-card"><div class="stat-label">Draft mode</div><div id="statMode" class="stat-value" style="font-size:19px;margin-top:11px">MANUAL</div><div class="stat-sub">No fake live win rates</div></div>
+  </div>
+  <div class="grid draft-layout">
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">Draft board</div><div class="panel-kicker">Choose a map, then add bans and picks to either side.</div></div><span class="tag">LIVE BOARD</span></div>
+      <div class="draft-controls">
+        <div class="control"><label for="modeSelect">Game mode</label><select id="modeSelect"><option>Loading modes…</option></select></div>
+        <div class="control"><label for="mapSelect">Map</label><select id="mapSelect"><option>Loading maps…</option></select></div>
+        <div class="control"><label for="turnSelect">Your pick position</label><select id="turnSelect"><option value="first">First pick</option><option value="second">Second pick</option></select></div>
+      </div>
+      <div class="draft-toolbar"><div class="segmented" id="draftAction"><button class="active" data-action="pick">PICK PHASE</button><button data-action="ban">BAN PHASE</button></div><div class="segmented" id="activeSide"><button class="active" data-side="blue">YOUR TEAM</button><button data-side="red">ENEMY TEAM</button></div></div>
+      <div class="draft-board">
+        <div class="team blue"><div class="team-head"><div class="team-name">◈ YOUR TEAM</div><span class="tag">BLUE</span></div><div class="slots" id="blueSlots"></div></div>
+        <div class="team red"><div class="team-head"><div class="team-name">◈ ENEMY TEAM</div><span class="tag red">RED</span></div><div class="slots" id="redSlots"></div></div>
+      </div>
+      <div class="versus">V S</div>
+      <div class="ban-row"><span class="ban-label">BANNED</span><div id="banList" class="ban-empty">No bans selected.</div></div>
+      <div class="picker">
+        <div class="picker-head"><div class="search-wrap"><span class="search-icon">⌕</span><input id="brawlerSearch" class="searchbox" type="search" placeholder="Search Brawlers…"></div><div class="picker-filters" id="classFilters"><button class="filter-btn active" data-class="All">ALL</button><button class="filter-btn" data-class="Tank">TANK</button><button class="filter-btn" data-class="Marksman">MARKSMAN</button><button class="filter-btn" data-class="Assassin">ASSASSIN</button><button class="filter-btn" data-class="Support">SUPPORT</button><button class="filter-btn" data-class="Controller">CONTROL</button><button class="filter-btn" data-class="Damage Dealer">DAMAGE</button><button class="filter-btn" data-class="Artillery">ARTILLERY</button></div></div>
+        <div id="brawlerGrid" class="brawler-grid"><div class="skeleton" style="grid-column:1/-1;height:220px"></div></div>
+        <div class="panel-kicker" style="margin-top:10px">Select a Brawler to add it to the active side. Switch between PICK and BAN phases above.</div>
+      </div>
+    </div>
+    <aside class="panel recommendations">
+      <div class="panel-head"><div><div class="panel-title">Pick recommendations</div><div class="panel-kicker">Best remaining options for the current board.</div></div><span class="tag green">DRAFT IQ</span></div>
+      <p class="rec-intro" id="recIntro">Recommendations update as you change the map, team picks, and bans.</p>
+      <div id="recommendationList"><div class="empty-state">Loading Brawler data…</div></div>
+      <div id="enemyMatchupReport" class="enemy-report" style="display:none"></div>
+      <div class="why-list" id="draftBreakdown"><b>How scores work</b><div>• Mode / role fit</div><div>• Team composition balance</div><div>• Separate matchup analysis against each revealed enemy Brawler</div><div>• Map, mode and teammate results from collected Ranked matches</div></div>
+      <div class="data-note"><span>ⓘ</span><div><strong>Draft fit score ≠ win probability.</strong> Enemy matchup rates describe team results in matches where the candidate faced that specific Brawler. They're not 1v1 duel rates and can be affected by teammates, player skill and sample size. Where records are thin, the engine clearly falls back toward a class-based estimate.</div></div>
+    </aside>
+  </div>
+</section>
+
+<section id="page-brawlers" class="page">
+  <div class="hero"><div><div class="eyebrow">02 / roster database</div><h1>Know every <span>pick.</span></h1><p>Search the live Brawler roster, inspect classes and abilities, and open a profile before locking in your pick.</p></div><span class="tag">GAME DATA FEED</span></div>
+  <div class="brawler-browser"><div class="panel"><div class="panel-head"><div><div class="panel-title">Brawler database</div><div class="panel-kicker" id="brawlerCount">Loading roster…</div></div><input id="rosterSearch" class="searchbox" style="max-width:220px" placeholder="Search roster…"></div><div id="rosterGrid" class="brawler-grid"><div class="skeleton" style="grid-column:1/-1"></div></div></div>
+    <aside id="brawlerDetail" class="panel detail-panel"><div class="empty-state">Select a Brawler to inspect their profile.</div></aside></div>
+</section>
+
+<section id="page-maps" class="page">
+  <div class="hero"><div><div class="eyebrow">03 / map intelligence</div><h1>Every map has a <span>plan.</span></h1><p>Browse map artwork and game modes from the game data feed. Map-specific competitive rankings build automatically as the crawler collects Ranked matches for those maps.</p></div><span class="tag">MAP DIRECTORY</span></div>
+  <div class="panel"><div class="panel-head"><div><div class="panel-title">Map directory</div><div class="panel-kicker" id="mapCount">Loading maps…</div></div><div class="control" style="max-width:240px;min-width:180px"><label for="mapModeFilter">Filter by mode</label><select id="mapModeFilter"><option value="All">All modes</option></select></div></div><div id="mapGrid" class="map-grid"><div class="skeleton" style="grid-column:1/-1"></div></div></div>
+  <div class="notice" style="margin-top:14px">Map artwork and mode labels are sourced from BrawlAPI. The public static map feed does not include map win rates or team-composition stats, so those are only shown when your own match dataset contains enough examples.</div>
+</section>
+
+<section id="page-data" class="page">
+  <div class="hero"><div><div class="eyebrow">04 / evidence and analytics</div><h1>Build the <span>dataset.</span></h1><p>BRAWL IQ seeds itself from player leaderboards, discovers everyone else through ranked matches, and grows its own match database on this Mac.</p></div><span class="tag yellow">AUTOMATIC CRAWLER</span></div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><div class="panel-title">BRAWL IQ app updates</div><div class="panel-kicker">Once connected to the project's GitHub repository, updates download only changed app files. Your matches, API key and settings are kept separately.</div></div><span class="tag green" id="updateVersionBadge">VERSION 2.1.0</span></div>
+    <div class="collector-input-row" style="margin-bottom:10px"><input id="updateRepoInput" type="text" spellcheck="false" placeholder="GitHub repository (owner/repository)"><input id="updateBranchInput" type="text" spellcheck="false" value="main" style="max-width:130px"><button class="btn" id="saveUpdateSource">Save update source</button></div>
+    <div class="collector-controls"><button class="btn primary" id="checkUpdates">↻ Check for updates</button><button class="btn" id="applyUpdate" style="display:none">Install update & restart</button></div>
+    <div id="updateMessage" class="collector-status">Update source has not been connected yet. This is a one-time setup.</div>
+    <div class="collector-note">The app updater verifies SHA-256 checksums, backs up replaced code files, and never modifies your database or private API-key file. The update source must be a public GitHub repository.</div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><div class="panel-title">1. Supercell API connection</div><div class="panel-kicker">The API key stays on the server and is never sent to visitors' browsers.</div></div><span class="tag" id="keyBadge">NOT CONNECTED</span></div>
+    <div class="collector-input-row" id="apiKeySetup"><input id="apiKeyInput" type="password" autocomplete="new-password" placeholder="Paste your Supercell API key here"><button class="btn primary" id="saveApiKey">Verify and save key</button><a class="btn ghost" href="https://developer.brawlstars.com/" target="_blank" rel="noreferrer">Get API key ↗</a></div>
+    <div class="collector-note" id="apiKeyNote">On the hosted website, the site owner configures the key privately in hosting settings. Do not send your key to anyone or paste it into the website's source code.</div>
+    <div id="keyMessage" class="collector-status">The collector backend has not been checked yet.</div>
+  </div>
+
+  <div class="collector-top">
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">2. Automatic player discovery</div><div class="panel-kicker">Start from leaderboard players; every ranked match adds its other five players to the crawl queue.</div></div><span class="tag">SELF-EXPANDING</span></div>
+      <div class="collector-note">You do not need to enter player tags. BRAWL IQ reads the public player leaderboard, fetches each player's recent battle log, keeps completed 3v3 Ranked matches, and discovers new player tags from both teams. The same match is counted once even when it appears in several players' logs.</div>
+      <div class="collector-kpis"><div class="collector-kpi"><b id="collectorPlayers">0</b><span>Players discovered</span></div><div class="collector-kpi"><b id="collectorMatches">0</b><span>Ranked matches</span></div><div class="collector-kpi"><b id="collectorQueued">0</b><span>Players in queue</span></div><div class="collector-kpi"><b id="collectorLastSync">—</b><span>Last sync</span></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><div class="panel-title">3. Crawl settings</div><div class="panel-kicker">Select leaderboard seed regions and let discovery expand from there.</div></div><span class="tag green">AUTO CRAWL</span></div>
+      <div class="collector-controls" id="seedRegionControls" style="flex-wrap:wrap">
+        <label><input type="checkbox" data-seed-region="global" checked> Global</label>
+        <label><input type="checkbox" data-seed-region="US" checked> United States</label>
+        <label><input type="checkbox" data-seed-region="GB"> United Kingdom</label>
+        <label><input type="checkbox" data-seed-region="CA"> Canada</label>
+        <label><input type="checkbox" data-seed-region="BR"> Brazil</label>
+        <label><input type="checkbox" data-seed-region="JP"> Japan</label>
+        <label><input type="checkbox" data-seed-region="KR"> South Korea</label>
+      </div>
+      <div class="collector-controls"><label><input id="autoSyncToggle" type="checkbox" checked> Automatically crawl</label><label for="syncInterval">Every</label><select id="syncInterval"><option value="15" selected>15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">2 hours</option></select></div>
+      <div class="collector-controls"><button class="btn primary" id="syncNow">↻ Start / run crawler now</button><a class="btn ghost" id="exportMatches" href="/api/export.csv" target="_blank">Export ranked matches CSV ↗</a></div>
+      <div id="collectorMessage" class="collector-status">Waiting for local collector…</div>
+      <div class="collector-note">The hosted crawler works in batches to respect API limits and continues while the server is running. It can only collect matches while they remain in the API's recent battle-log window.</div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><div class="panel-title">Discovered player network</div><div class="panel-kicker">A sample of players that the crawler has found automatically. Seeds come from leaderboards; all other tags come from ranked match logs.</div></div><span class="tag">AUTO-DISCOVERED</span></div>
+    <div id="trackedPlayers" class="tracked-list"><div class="empty-state">Connect your API key and start the crawler to discover players.</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
+    <div><div class="panel-title">Evidence scope</div><div class="panel-kicker">The draft engine compares each available pick against each revealed enemy using this evidence scope. More unique Ranked matches improve specific counter confidence.</div></div>
+    <select id="evidenceScope" style="background:#0d1727;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px"><option value="all">All Ranked API + CSV records</option><option value="ranked">Ranked API matches only</option></select>
+  </div>
+
+  <div class="grid section-grid">
+    <div class="panel"><div class="panel-head"><div><div class="panel-title">Import additional match history</div><div class="panel-kicker">Optional CSV input. One row per completed 3v3 match.</div></div><span class="tag">CSV</span></div>
+      <div class="upload-zone"><div style="font-size:28px">⇧</div><h3>Upload match records</h3><p>CSV records are added to this browser's local dataset alongside matches collected by the local server.</p><input id="csvFile" type="file" accept=".csv,text/csv"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" id="downloadTemplate">Download CSV template</button><button class="btn danger" id="clearData">Clear browser CSV data</button></div>
+      <div id="importMessage" class="panel-kicker" style="margin-top:10px">No CSV imported yet.</div>
+    </div>
+    <div class="panel"><div class="panel-head"><div><div class="panel-title">Expected CSV columns</div><div class="panel-kicker">Manual records are separate from the API database.</div></div></div>
+      <div class="code-sample">mode,map,teamA,teamB,winner,date
+Gem Grab,Hard Rock Mine,Shelly|Gene|Max,Colt|Nita|Spike,A,2026-11-20
+Knockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21</div>
+      <div class="notice" style="margin-top:12px">Each side must contain three actual Brawler names. A/B indicate the winning side. These example rows are formatting examples, not real match data.</div>
+    </div>
+  </div>
+
+  <div class="grid stats-row" style="margin-top:16px">
+    <div class="stat-card"><div class="stat-label">Total matches</div><div class="stat-value" id="dataMatches">0</div><div class="stat-sub">API + browser CSV, deduplicated</div></div>
+    <div class="stat-card"><div class="stat-label">Brawler appearances</div><div class="stat-value" id="dataAppearances">0</div><div class="stat-sub">Across both teams</div></div>
+    <div class="stat-card"><div class="stat-label">Maps covered</div><div class="stat-value" id="dataMaps">0</div><div class="stat-sub">With match records</div></div>
+    <div class="stat-card"><div class="stat-label">Matchups observed</div><div class="stat-value" id="dataMatchups">0</div><div class="stat-sub">Unique opposing pairs</div></div>
+  </div>
+  <div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><div class="panel-title">Latest collected matches</div><div class="panel-kicker">Shows the match type and source tag so you can inspect what entered the dataset.</div></div><span class="tag">RECENT LOGS</span></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Mode</th><th>Map</th><th>Battle type</th><th>Winner</th><th>Source</th></tr></thead><tbody id="recentMatches"><tr><td colspan="6" class="empty-state">No match records yet.</td></tr></tbody></table></div></div>
+  <div class="panel"><div class="panel-head"><div><div class="panel-title">Observed Brawler performance</div><div class="panel-kicker">Overall Brawler results. Draft counter reads additionally compare specific opposing Brawlers on the selected map and mode.</div></div><span class="tag green">OBSERVED DATA</span></div><div class="table-wrap"><table><thead><tr><th>Brawler</th><th>Matches</th><th>Wins</th><th>Win rate</th><th>Data confidence</th></tr></thead><tbody id="performanceTable"><tr><td colspan="5" class="empty-state">Collect or import match data to populate these statistics.</td></tr></tbody></table></div></div>
+</section>
+</main>
+<footer class="footer"><span>BRAWL IQ is an unofficial fan-made tool and is not affiliated with or endorsed by Supercell.</span><span>Game metadata: <a href="https://brawlapi.com/new" target="_blank" rel="noreferrer">BrawlAPI</a> · <a href="https://developer.brawlstars.com/" target="_blank" rel="noreferrer">Official API</a></span></footer>
+</div>
+<div id="toast" class="toast"></div>
+<script>
+(() => {
+  const API = 'https://api.brawlapi.com/v1';
+  const state = { brawlers:[], maps:[], modes:[], selectedMode:'', selectedMap:'', action:'pick', side:'blue', turn:'first', filterClass:'All', selectedBrawler:null, blue:[], red:[], bans:[], matches:[], apiMatches:[], apiTotalMatches:0, evidenceScope:'all', mapModeFilter:'All' };
+  const $ = id => document.getElementById(id);
+  const versionBadge = $('updateVersionBadge'); if(versionBadge) versionBadge.textContent='VERSION '+(window.BRAWL_IQ_VERSION||'2.1.0');
+  const safe = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const normalize = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const className = b => b?.class?.name || 'Unknown';
+  const brawlerByName = name => state.brawlers.find(b => normalize(b.name) === normalize(name));
+  function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>t.classList.remove('show'),2400); }
+  function setPage(page){ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`)); document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page)); if(page==='brawlers')renderRoster(); if(page==='maps')renderMaps(); if(page==='data'){renderDataStats();refreshCollector(true);} }
+  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));
+  $('goData').onclick=()=>setPage('data');
+  const currentMatchData = () => state.matches.length > 0;
+  const allMatchRecords = () => {
+    const combined=[...state.apiMatches,...state.matches];const seen=new Set();const out=[];
+    for(const m of combined){
+      const a=[...(m.teamA||[])].map(normalize).sort().join('|');const b=[...(m.teamB||[])].map(normalize).sort().join('|');
+      const sides=[a,b].sort().join('::');const key=m.id||[normalize(m.mode),normalize(m.map),String(m.date||m.battleTime||'').slice(0,13),sides,m.winner].join('::');
+      if(seen.has(key))continue;seen.add(key);out.push(m);
+    }
+    return out;
+  };
+  const evidenceMatchRecords = () => {
+    const records=allMatchRecords();
+    return state.evidenceScope==='ranked' ? records.filter(m=>String(m.battleType||'').toLowerCase().includes('ranked')) : records;
+  };
+  const COLLECTOR=(window.BRAWL_IQ_BASE_PATH||'')+'/api';
+  const exportLink=$('exportMatches'); if(exportLink) exportLink.href=COLLECTOR+'/export.csv';
+  async function collectorRequest(path,options={}){
+    const response=await fetch(COLLECTOR+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+    let data={};try{data=await response.json();}catch(e){}
+    if(!response.ok)throw new Error(data.error||data.message||`Local collector error (${response.status}).`);
+    return data;
+  }
+  const updateMessage=$('updateMessage');
+  async function loadUpdateConfig(){
+    try{const cfg=await collectorRequest('/update/config');$('updateRepoInput').value=cfg.repository||'';$('updateBranchInput').value=cfg.branch||'main';}catch(e){}
+  }
+  async function checkForUpdates(){
+    updateMessage.className='collector-status';updateMessage.textContent='Checking the update repository…';$('applyUpdate').style.display='none';
+    try{
+      const data=await collectorRequest('/update/check');
+      if(!data.configured){updateMessage.className='collector-status';updateMessage.textContent=data.error||'Connect the public GitHub repository once to enable app updates.';return;}
+      if(!data.available){updateMessage.className='collector-status good';updateMessage.textContent=`BRAWL IQ is up to date (version ${data.currentVersion}).`;return;}
+      updateMessage.className='collector-status good';updateMessage.textContent=`Version ${data.latestVersion} is available (${data.changedCount} app files changed). ${data.releaseNotes||''}`;
+      $('applyUpdate').style.display='inline-block';
+    }catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;}
+  }
+  $('saveUpdateSource').addEventListener('click',async()=>{
+    try{const data=await collectorRequest('/update/config',{method:'POST',body:JSON.stringify({repository:$('updateRepoInput').value.trim(),branch:$('updateBranchInput').value.trim()||'main'})});updateMessage.className='collector-status good';updateMessage.textContent=data.message;await checkForUpdates();}
+    catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;}
+  });
+  $('checkUpdates').addEventListener('click',checkForUpdates);
+  $('applyUpdate').addEventListener('click',async()=>{
+    if(!confirm('Install the latest BRAWL IQ update? The app will briefly close and reopen. Your database, API key and settings will be preserved.'))return;
+    updateMessage.className='collector-status';updateMessage.textContent='Installing update. BRAWL IQ will restart and reopen in your browser…';$('applyUpdate').disabled=true;
+    try{await collectorRequest('/update/apply',{method:'POST',body:'{}'});}
+    catch(err){updateMessage.className='collector-status error';updateMessage.textContent=err.message;$('applyUpdate').disabled=false;}
+  });
+  loadUpdateConfig();
+  function saveMatches(){ try{localStorage.setItem('brawliq_matches_v1',JSON.stringify(state.matches));}catch(e){toast('Could not save data in this browser.');} }
+  function loadMatches(){ try{const v=JSON.parse(localStorage.getItem('brawliq_matches_v1')||'[]'); if(Array.isArray(v))state.matches=v;}catch(e){state.matches=[];} }
+  async function loadGameData(){
+    try{
+      const [br,mp,gm]=await Promise.all([fetch(`${API}/brawlers`).then(r=>{if(!r.ok)throw Error('Brawler feed unavailable');return r.json()}),fetch(`${API}/maps`).then(r=>{if(!r.ok)throw Error('Map feed unavailable');return r.json()}),fetch(`${API}/gamemodes`).then(r=>{if(!r.ok)throw Error('Mode feed unavailable');return r.json()})]);
+      state.brawlers=(br.list||[]).filter(b=>b.released!==false).sort((a,b)=>a.name.localeCompare(b.name));
+      state.maps=(mp.list||[]).filter(m=>m.disabled===false).sort((a,b)=>a.name.localeCompare(b.name));
+      state.modes=(gm.list||[]).filter(m=>m.disabled===false).sort((a,b)=>a.name.localeCompare(b.name));
+      $('apiDot').className='dot live'; $('apiStatus').textContent='GAME DATA CONNECTED';
+      $('statBrawlers').textContent=state.brawlers.length; $('statMaps').textContent=state.maps.length;
+      populateSelectors(); renderBrawlerPicker(); renderRecommendations(); renderRoster(); renderMaps(); renderDataStats();
+    }catch(err){
+      $('apiDot').className='dot off'; $('apiStatus').textContent='DATA FEED OFFLINE';
+      $('brawlerGrid').innerHTML='<div class="empty-state" style="grid-column:1/-1">Could not connect to BrawlAPI. Check your internet connection and reload this page.</div>';
+      $('recommendationList').innerHTML='<div class="empty-state">Brawler metadata is not available.</div>';
+      $('statBrawlers').textContent='—'; $('statMaps').textContent='—';
+    }
+  }
+  function populateSelectors(){
+    const modes=state.modes.filter(m=>m.name && !/training|tutorial/i.test(m.name));
+    const rankedOrder=['Gem Grab','Brawl Ball','Knockout','Bounty','Hot Zone','Heist'];
+    modes.sort((a,b)=>{const ai=rankedOrder.indexOf(a.name),bi=rankedOrder.indexOf(b.name);return (ai<0?99:ai)-(bi<0?99:bi)||a.name.localeCompare(b.name)});
+    $('modeSelect').innerHTML=modes.map(m=>`<option value="${safe(m.id)}">${safe(m.name)}</option>`).join('');
+    state.selectedMode=String(modes.find(m=>rankedOrder.includes(m.name))?.id||modes[0]?.id||'');
+    $('modeSelect').value=state.selectedMode;
+    $('statMode').textContent=(modes.find(m=>String(m.id)===state.selectedMode)?.name||'MANUAL').toUpperCase();
+    updateMapsForMode();
+    const filterModes=[...new Set(state.maps.map(m=>m.gameMode?.name).filter(Boolean))].sort();
+    $('mapModeFilter').innerHTML='<option value="All">All modes</option>'+filterModes.map(m=>`<option>${safe(m)}</option>`).join('');
+  }
+  function updateMapsForMode(){
+    const mode=state.modes.find(m=>String(m.id)===state.selectedMode); const relevant=state.maps.filter(m=>!mode || m.gameMode?.name===mode.name);
+    const opts=relevant.length?relevant:state.maps;
+    $('mapSelect').innerHTML=opts.map(m=>`<option value="${safe(m.id)}">${safe(m.name)}</option>`).join('') || '<option value="">No maps listed</option>';
+    state.selectedMap=String(opts[0]?.id||''); $('mapSelect').value=state.selectedMap;
+    renderRecommendations();
+  }
+  $('modeSelect').addEventListener('change',e=>{state.selectedMode=e.target.value;updateMapsForMode();$('statMode').textContent=(state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'MANUAL').toUpperCase();});
+  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderRecommendations();});
+  $('turnSelect').addEventListener('change',e=>{state.turn=e.target.value;renderRecommendations();});
+  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));renderPickerMarks();});
+  $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));});
+  $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
+  $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
+  function isUnavailable(b){return state.bans.includes(b.id)||state.blue.includes(b.id)||state.red.includes(b.id)}
+  function renderBrawlerPicker(){
+    const q=normalize($('brawlerSearch').value); const list=state.brawlers.filter(b=>(!q||normalize(b.name).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase())));
+    $('brawlerGrid').innerHTML=list.map(b=>{const disabled=isUnavailable(b);const banned=state.bans.includes(b.id);return `<button class="brawler-tile" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small>${banned?'<i class="mini-mark">BAN</i>':''}</button>`}).join('')||'<div class="empty-state" style="grid-column:1/-1">No Brawlers match this search.</div>';
+  }
+  $('brawlerGrid').addEventListener('click',e=>{const tile=e.target.closest('.brawler-tile');if(!tile||tile.disabled)return;const b=state.brawlers.find(x=>String(x.id)===tile.dataset.id);if(b)addToDraft(b);});
+  function addToDraft(b){
+    if(state.action==='ban'){
+      if(state.bans.includes(b.id)){toast(`${b.name} is already banned.`);return;}
+      state.bans.push(b.id); toast(`${b.name} banned.`);
+    }else{
+      const team=state[state.side]; if(team.length>=3){toast(`${state.side==='blue'?'Your':'Enemy'} team already has 3 picks.`);return;}
+      if(isUnavailable(b)){toast('That Brawler is already picked or banned.');return;}
+      team.push(b.id); toast(`${b.name} added to ${state.side==='blue'?'your':'enemy'} team.`);
+    }
+    renderDraftBoard();renderBrawlerPicker();renderRecommendations();
+  }
+  function renderDraftBoard(){
+    ['blue','red'].forEach(side=>{$(`${side}Slots`).innerHTML=[0,1,2].map(i=>{const id=state[side][i],b=state.brawlers.find(x=>x.id===id);return b?`<div class="slot filled"><button class="remove" data-remove="${side}:${i}" aria-label="Remove ${safe(b.name)}">×</button><img src="${safe(b.imageUrl2||b.imageUrl)}" alt=""><strong>${safe(b.name)}</strong><small>${safe(className(b))}</small></div>`:`<button class="slot" data-slot="${side}" aria-label="Add ${side} pick"><span class="empty-plus">＋</span><strong>OPEN SLOT</strong><small>PICK ${i+1}</small></button>`}).join('')});
+    $('banList').className=state.bans.length?'':'ban-empty'; $('banList').innerHTML=state.bans.length?state.bans.map(id=>{const b=state.brawlers.find(x=>x.id===id);return b?`<span class="ban-chip"><img src="${safe(b.imageUrl2||b.imageUrl)}">${safe(b.name)} <button data-unban="${id}" style="border:0;background:none;color:#ff9cac;padding:0 2px">×</button></span>`:''}).join(''):'No bans selected.';
+    $('blueSlots').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{state.side='blue';document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));$('brawlerSearch').focus();});
+    $('redSlots').querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{state.side='red';document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='red'));$('brawlerSearch').focus();});
+    document.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{const [s,i]=el.dataset.remove.split(':');state[s].splice(Number(i),1);renderDraftBoard();renderBrawlerPicker();renderRecommendations();});
+  }
+  $('clearDraft').onclick=()=>{state.blue=[];state.red=[];state.bans=[];state.action='pick';state.side='blue';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));renderDraftBoard();renderBrawlerPicker();renderRecommendations();toast('Draft reset.');};
+  function roleWeights(modeName){
+    const key=(modeName||'').toLowerCase();
+    if(key.includes('gem'))return {'Controller':1,'Support':.88,'Marksman':.85,'Damage Dealer':.78,'Tank':.55,'Assassin':.6,'Artillery':.62};
+    if(key.includes('ball'))return {'Tank':1,'Assassin':.88,'Damage Dealer':.86,'Support':.76,'Controller':.7,'Marksman':.58,'Artillery':.48};
+    if(key.includes('knockout'))return {'Marksman':1,'Artillery':.86,'Controller':.8,'Damage Dealer':.78,'Support':.7,'Assassin':.6,'Tank':.48};
+    if(key.includes('bounty'))return {'Marksman':1,'Artillery':.84,'Controller':.78,'Damage Dealer':.76,'Support':.66,'Assassin':.54,'Tank':.4};
+    if(key.includes('hot zone'))return {'Controller':1,'Damage Dealer':.86,'Support':.82,'Tank':.8,'Assassin':.62,'Marksman':.65,'Artillery':.62};
+    if(key.includes('heist'))return {'Damage Dealer':1,'Tank':.82,'Assassin':.78,'Marksman':.7,'Controller':.62,'Support':.55,'Artillery':.6};
+    return {'Damage Dealer':.8,'Marksman':.8,'Controller':.8,'Support':.75,'Tank':.7,'Assassin':.7,'Artillery':.7};
+  }
+  function counterAffinity(candidate, enemy){
+    // This is a low-confidence class interaction prior only. It is never shown as match data.
+    const a=className(candidate), b=className(enemy);
+    const chart={
+      'Assassin':{'Marksman':.72,'Artillery':.76,'Support':.68,'Tank':.42,'Assassin':.52,'Controller':.55,'Damage Dealer':.54},
+      'Tank':{'Marksman':.4,'Artillery':.62,'Support':.5,'Tank':.52,'Assassin':.55,'Controller':.42,'Damage Dealer':.56},
+      'Marksman':{'Tank':.68,'Assassin':.42,'Artillery':.52,'Support':.6,'Controller':.6,'Damage Dealer':.57,'Marksman':.52},
+      'Artillery':{'Tank':.62,'Assassin':.36,'Marksman':.48,'Support':.55,'Controller':.6,'Damage Dealer':.54,'Artillery':.5},
+      'Controller':{'Tank':.56,'Assassin':.52,'Marksman':.56,'Artillery':.58,'Support':.52,'Damage Dealer':.55,'Controller':.52},
+      'Support':{'Tank':.5,'Assassin':.42,'Marksman':.58,'Artillery':.58,'Controller':.54,'Damage Dealer':.56,'Support':.5},
+      'Damage Dealer':{'Tank':.58,'Assassin':.52,'Marksman':.56,'Artillery':.58,'Controller':.55,'Support':.56,'Damage Dealer':.52}
+    };
+    return chart[a]?.[b] ?? .5;
+  }
+  function sameName(team,name){const target=normalize(name);return (team||[]).some(x=>normalize(x)===target);}
+  const matchMapKey=m=>m._mapKey??normalize(m.map);
+  const matchModeKey=m=>m._modeKey??normalize(m.mode);
+  function brawlerSideResult(match,name){
+    const target=normalize(name);
+    const a=match._teamAKeys?match._teamAKeys.includes(target):sameName(match.teamA,name);
+    const b=match._teamBKeys?match._teamBKeys.includes(target):sameName(match.teamB,name);
+    if(a===b)return null;
+    return {side:a?'A':'B',won:match.winner===(a?'A':'B')};
+  }
+  function matchRecencyWeight(match){
+    if(Number.isFinite(match._recencyWeight))return match._recencyWeight;
+    let raw=String(match.date||match.battleTime||'');
+    if(/^\d{8}T\d{6}(?:\.\d+)?Z$/.test(raw))raw=`${raw.slice(0,4)}-${raw.slice(4,6)}-${raw.slice(6,8)}T${raw.slice(9,11)}:${raw.slice(11,13)}:${raw.slice(13,15)}Z`;
+    const timestamp=Date.parse(raw);if(!Number.isFinite(timestamp))return .5;
+    const ageDays=Math.max(0,(Date.now()-timestamp)/86400000);
+    return Math.max(.02,Math.pow(.5,ageDays/30));
+  }
+  function prepareEvidenceRecords(){
+    return evidenceMatchRecords().map(m=>({...m,_mapKey:normalize(m.map),_modeKey:normalize(m.mode),_teamAKeys:(m.teamA||[]).map(normalize),_teamBKeys:(m.teamB||[]).map(normalize),_recencyWeight:matchRecencyWeight(m)}));
+  }
+  function countBrawlerResults(records,name,filterFn=()=>true){
+    let games=0,wins=0,effectiveGames=0,effectiveWins=0;
+    for(const m of records){if(!filterFn(m))continue;const result=brawlerSideResult(m,name);if(!result)continue;const weight=matchRecencyWeight(m);games++;effectiveGames+=weight;if(result.won){wins++;effectiveWins+=weight;}}
+    return {games,wins,effectiveGames,effectiveWins,rate:effectiveGames?effectiveWins/effectiveGames:.5};
+  }
+  function candidateBaseline(candidateName,records,mapName,modeName,excludeEnemyName=''){
+    const notFacingExcluded=m=>{
+      if(!excludeEnemyName)return true;
+      const result=brawlerSideResult(m,candidateName);if(!result)return true;
+      const opposingTeam=result.side==='A'?m.teamB:m.teamA;
+      return !sameName(opposingTeam,excludeEnemyName);
+    };
+    const exact=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m)&&matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName));
+    const mode=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m)&&matchModeKey(m)===normalize(modeName));
+    const overall=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m));
+    let source=exact.games>=12?exact:mode.games>=25?mode:overall.games>=40?overall:exact.games?exact:mode.games?mode:overall;
+    const smoothing=10;
+    return {rate:(source.effectiveWins+smoothing*.5)/(source.effectiveGames+smoothing),games:source.games,effectiveGames:source.effectiveGames,scope:source===exact?'map + mode':source===mode?'mode-wide':source===overall?'all collected matches':'neutral prior'};
+  }
+  function pairEvidence(candidateName,enemyName,records,mapName,modeName,baseline){
+    const exact={games:0,wins:0,effectiveGames:0,effectiveWins:0}, modeOther={games:0,wins:0,effectiveGames:0,effectiveWins:0}, otherModes={games:0,wins:0,effectiveGames:0,effectiveWins:0};
+    for(const m of records){
+      const candidateResult=brawlerSideResult(m,candidateName);if(!candidateResult)continue;
+      const opposingTeam=candidateResult.side==='A'?m.teamB:m.teamA;
+      if(!sameName(opposingTeam,enemyName))continue;
+      const bucket=matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName)?exact:
+        matchModeKey(m)===normalize(modeName)?modeOther:otherModes;
+      const weight=matchRecencyWeight(m);bucket.games++;bucket.effectiveGames+=weight;if(candidateResult.won){bucket.wins++;bucket.effectiveWins+=weight;}
+    }
+    // Hierarchical shrinkage: other modes inform the prior, other maps in this mode
+    // refine it, and exact map+mode evidence gets the strongest weight.
+    const globalPrior=(otherModes.effectiveWins+baseline.rate*22)/(otherModes.effectiveGames+22);
+    const modePrior=(modeOther.effectiveWins+globalPrior*16)/(modeOther.effectiveGames+16);
+    const estimate=(exact.effectiveWins+modePrior*12)/(exact.effectiveGames+12);
+    const confidence=1-Math.exp(-(exact.effectiveGames/7+modeOther.effectiveGames/20+otherModes.effectiveGames/50));
+    const fit=clamp(.5+(estimate-baseline.rate)*1.55,.15,.85);
+    const total=exact.games+modeOther.games+otherModes.games;
+    return {estimate,fit,confidence,total,exactGames:exact.games,exactWins:exact.wins,modeGames:modeOther.games,modeWins:modeOther.wins,otherGames:otherModes.games,otherWins:otherModes.wins,baseline:baseline.rate};
+  }
+  function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+  function empiricalStats(b, enemyIds, mapName, modeName, allyIds, records){
+    const maps=records.filter(x=>matchMapKey(x)===normalize(mapName)&&matchModeKey(x)===normalize(modeName));
+    const mapStats=countBrawlerResults(maps,b.name);
+    const baseline=candidateBaseline(b.name,records,mapName,modeName);
+    const enemyMatchups=[];
+    for(const enemyId of enemyIds){
+      const en=state.brawlers.find(x=>String(x.id)===String(enemyId));if(!en)continue;
+      const enemyBaseline=candidateBaseline(b.name,records,mapName,modeName,en.name);
+      const data=pairEvidence(b.name,en.name,records,mapName,modeName,enemyBaseline);
+      const classEstimate=counterAffinity(b,en);
+      const combinedFit=classEstimate*(1-data.confidence)+data.fit*data.confidence;
+      enemyMatchups.push({id:enemyId,name:en.name,imageUrl:en.imageUrl2||en.imageUrl, ...data,classEstimate,combinedFit});
+    }
+    let synergyGames=0,synergyWins=0,synergyEffectiveGames=0,synergyEffectiveWins=0;
+    for(const allyId of allyIds){
+      const ally=state.brawlers.find(x=>String(x.id)===String(allyId));if(!ally)continue;
+      for(const m of maps){
+        const a=sameName(m.teamA,b.name)&&sameName(m.teamA,ally.name),bb=sameName(m.teamB,b.name)&&sameName(m.teamB,ally.name);
+        if(a!==bb){const won=(a&&m.winner==='A')||(bb&&m.winner==='B');const weight=matchRecencyWeight(m);synergyGames++;synergyEffectiveGames+=weight;if(won){synergyWins++;synergyEffectiveWins+=weight;}}
+      }
+    }
+    const counterGames=enemyMatchups.reduce((n,x)=>n+x.total,0);
+    const counterWins=enemyMatchups.reduce((n,x)=>n+x.exactWins+x.modeWins+x.otherWins,0);
+    return {mapGames:mapStats.games,mapWins:mapStats.wins,mapEffectiveGames:mapStats.effectiveGames,mapEffectiveWins:mapStats.effectiveWins,counterGames,counterWins,synergyGames,synergyWins,synergyEffectiveGames,synergyEffectiveWins,enemyMatchups,baseline};
+  }
+  function recommendationScore(b,records){
+    const mode=state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'';const weights=roleWeights(mode);const role=weights[className(b)]??.65;
+    const allies=state.blue;const enemies=state.red;let balance=.68;
+    const allyClasses=allies.map(id=>className(state.brawlers.find(x=>String(x.id)===String(id))||{}));
+    if(!allyClasses.includes(className(b)))balance=.9;else if(allyClasses.filter(c=>c===className(b)).length>=2)balance=.54;
+    if(allies.length===0)balance=.76;
+    const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
+    const stats=empiricalStats(b,enemies,map,mode,allies,records);
+    let flexibility=.68;const c=className(b);if(['Damage Dealer','Support','Controller'].includes(c))flexibility=.82;if(c==='Assassin'||c==='Artillery')flexibility=.58;
+    const mapRate=(stats.mapEffectiveWins+5)/(stats.mapEffectiveGames+10),mapConfidence=1-Math.exp(-stats.mapEffectiveGames/24);
+    const mapSignal=stats.mapGames?(.5+(mapRate-.5)*1.3)*mapConfidence+role*(1-mapConfidence):role;
+    const synergyRate=(stats.synergyEffectiveWins+2)/(stats.synergyEffectiveGames+4),synergyConfidence=1-Math.exp(-stats.synergyEffectiveGames/10);
+    const synergySignal=stats.synergyGames?synergyRate*synergyConfidence+.5*(1-synergyConfidence):.5;
+    const counterFit=enemies.length?stats.enemyMatchups.reduce((sum,x)=>sum+x.combinedFit,0)/Math.max(1,stats.enemyMatchups.length):.5;
+    // Actual specific-opponent records progressively replace the class-only matchup prior.
+    const counterConfidence=enemies.length?stats.enemyMatchups.reduce((sum,x)=>sum+x.confidence,0)/enemies.length:0;
+    const weightsTotal=.24+.13+.08+.18+.09+(enemies.length?.28:0);
+    let score=(role*.24+balance*.13+flexibility*.08+mapSignal*.18+synergySignal*.09+counterFit*(enemies.length?.28:0))/weightsTotal*100;
+    if(state.turn==='first'&&enemies.length===0)score+=flexibility*3;
+    const conf=stats.mapGames+stats.counterGames+stats.synergyGames;
+    const evidence=[stats.mapGames?`${stats.mapGames} map results`:null,stats.counterGames?`${stats.counterGames} enemy-pair results`:null,stats.synergyGames?`${stats.synergyGames} teammate-pair results`:null].filter(Boolean).join(' · ')||'No imported/collected match evidence';
+    return {score:Math.max(0,Math.min(100,Math.round(score))),role:Math.round(role*100),balance:Math.round(balance*100),counter:Math.round(counterFit*100),counterConfidence,flexibility:Math.round(flexibility*100),mapSignal:Math.round(mapSignal*100),synergySignal:Math.round(synergySignal*100),stats,evidence,conf};
+  }
+  function matchupLine(matchup){
+    if(!matchup)return '';
+    if(!matchup.total)return `<div class="no-data">vs ${safe(matchup.name)}: no observed matchup records yet; class-only estimate.</div>`;
+    const scopes=[];if(matchup.exactGames)scopes.push(`${matchup.exactGames} same map`);if(matchup.modeGames)scopes.push(`${matchup.modeGames} same mode, other maps`);if(matchup.otherGames)scopes.push(`${matchup.otherGames} other modes`);
+    const reliability=matchup.exactGames>=8?'strong map sample':matchup.exactGames>=3?'early map sample':matchup.modeGames>=10?'mode-level sample':'limited sample';
+    return `<div>vs ${safe(matchup.name)}: <strong>${Math.round(matchup.estimate*100)}% smoothed team win rate</strong> · ${matchup.total} opposing-pick records (${scopes.join(', ')}) · ${reliability}</div>`;
+  }
+  function renderEnemyMatchupReport(candidates){
+    const report=$('enemyMatchupReport');
+    if(!state.red.length){report.style.display='none';report.innerHTML='';return;}
+    report.style.display='block';
+    report.innerHTML=`<div class="enemy-report-head">Specific counter picks</div><div class="enemy-report-sub">Ranked separately against each revealed enemy. Match rates are your team's observed results when the candidate faced that Brawler, smoothed toward the candidate's baseline; they are not 1v1 win rates.</div>`+state.red.map(enemyId=>{
+      const enemy=state.brawlers.find(x=>String(x.id)===String(enemyId));if(!enemy)return '';
+      const rows=candidates.map(x=>({b:x.b,matchup:x.stats.enemyMatchups.find(y=>String(y.id)===String(enemyId))})).filter(x=>x.matchup).sort((a,b)=>b.matchup.combinedFit-a.matchup.combinedFit||b.matchup.total-a.matchup.total).slice(0,3);
+      const list=rows.map((x,i)=>{
+        const m=x.matchup;const basis=m.total?`${Math.round(m.estimate*100)}% smoothed · ${m.total} records`:'Class estimate only';
+        return `<div class="enemy-report-pick"><span class="rank">${i+1}</span><strong>${safe(x.b.name)}</strong><small>${safe(basis)}</small></div>`;
+      }).join('');
+      return `<div class="enemy-report-group"><div class="enemy-report-enemy"><img src="${safe(enemy.imageUrl2||enemy.imageUrl)}" alt="">Pick options into ${safe(enemy.name)}</div>${list||'<div class="empty-state">No available counter options.</div>'}</div>`;
+    }).join('');
+  }
+  function renderRecommendations(){
+    if(!state.brawlers.length)return;
+    const records=prepareEvidenceRecords();
+    const allCandidates=state.brawlers.filter(b=>!isUnavailable(b)).map(b=>({b,...recommendationScore(b,records)})).sort((a,b)=>b.score-a.score);
+    const candidates=allCandidates.slice(0,5);
+    const mode=state.modes.find(m=>String(m.id)===state.selectedMode)?.name||'selected mode';const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'selected map';
+    $('recIntro').textContent=`${map} · ${mode} · ${state.blue.length} allied picks · ${state.red.length} enemy picks`;
+    $('recommendationList').innerHTML=candidates.length?candidates.slice(0,3).map((x,i)=>{
+      const matchupHtml=x.stats.enemyMatchups.map(matchupLine).join('');
+      return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt="${safe(x.b.name)}"><div><div class="rec-rank">#${i+1} · ${i===0?'TOP FIT':i===1?'ALTERNATIVE':'POCKET OPTION'}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(className(x.b))} · ${safe(x.evidence)}</div><div class="score-line"><span>Draft fit score</span><b>${x.score}/100</b></div><div class="scorebar"><span style="width:${x.score}%"></span></div>${matchupHtml?`<div class="enemy-lines">${matchupHtml}</div>`:''}</div></div>`;
+    }).join(''):'<div class="empty-state">No available picks remain.</div>';
+    renderEnemyMatchupReport(allCandidates);
+    const top=candidates[0];if(top){$('draftBreakdown').innerHTML=`<b>Why ${safe(top.b.name)} ranks first</b><div>• Mode / role fit: <b>${top.role}/100</b></div><div>• Team balance: <b>${top.balance}/100</b></div><div>• Enemy-specific counter fit: <b>${top.counter}/100</b> (${Math.round(top.counterConfidence*100)}% evidence confidence)</div><div>• Map performance signal: <b>${top.mapSignal}/100</b></div><div>• Teammate synergy: <b>${top.synergySignal}/100</b></div><div>• Match observations: <b>${top.conf}</b></div>`}
+  }
+  function renderRoster(){
+    if(!state.brawlers.length)return;const q=normalize($('rosterSearch')?.value||'');const list=state.brawlers.filter(b=>!q||normalize(b.name).includes(q)||normalize(className(b)).includes(q));$('brawlerCount').textContent=`${list.length} Brawlers · current public roster feed`;
+    $('rosterGrid').innerHTML=list.map(b=>`<button class="brawler-tile" data-roster-id="${b.id}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}"><span>${safe(b.name)}</span><small>${safe(className(b))}</small></button>`).join('');
+  }
+  $('rosterSearch').addEventListener('input',renderRoster);
+  $('rosterGrid').addEventListener('click',e=>{const t=e.target.closest('[data-roster-id]');if(t){const b=state.brawlers.find(x=>String(x.id)===t.dataset.rosterId);if(b)renderBrawlerDetail(b);}});
+  function renderBrawlerDetail(b){
+    state.selectedBrawler=b;$('brawlerDetail').innerHTML=`<div class="detail-portrait"><img src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}"></div><div class="detail-name">${safe(b.name)}</div><div class="detail-meta">${safe(b.rarity?.name||'')} · ${safe(className(b))}</div><div class="detail-desc">${safe(b.description||'No description available.')}</div><div class="panel-kicker" style="font-weight:900;margin:14px 0 6px">STAR POWERS</div>${(b.starPowers||[]).map(a=>`<div class="ability"><img src="${safe(a.imageUrl)}" alt=""><div><strong>${safe(a.name)}</strong><span>${safe(a.description||'')}</span></div></div>`).join('')||'<div class="panel-kicker">No star power data.</div>'}<div class="panel-kicker" style="font-weight:900;margin:14px 0 6px">GADGETS</div>${(b.gadgets||[]).map(a=>`<div class="ability"><img src="${safe(a.imageUrl)}" alt=""><div><strong>${safe(a.name)}</strong><span>${safe(a.description||'')}</span></div></div>`).join('')||'<div class="panel-kicker">No gadget data.</div>'}<div style="margin-top:13px"><button class="btn primary" id="detailPick">＋ Add to draft</button> <a class="btn small" style="display:inline-block" href="${safe(b.link||'#')}" target="_blank" rel="noreferrer">Brawlify profile ↗</a></div>`;
+    $('detailPick').onclick=()=>{setPage('draft');state.action='pick';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));addToDraft(b);};
+  }
+  function renderMaps(){
+    if(!state.maps.length)return;const f=$('mapModeFilter')?.value||'All';const list=state.maps.filter(m=>f==='All'||m.gameMode?.name===f);$('mapCount').textContent=`${list.length} maps · ${f==='All'?'all available modes':f}`;
+    $('mapGrid').innerHTML=list.slice(0,180).map(m=>`<div class="map-card"><div class="map-art"><img loading="lazy" src="${safe(m.imageUrl||'')}" alt="${safe(m.name)}" onerror="this.style.opacity=.15"><span class="mode-chip">${safe(m.gameMode?.name||'Game mode')}</span></div><div class="map-info"><strong>${safe(m.name)}</strong><small>${safe(m.environment?.name||'Brawl Stars map')}</small></div></div>`).join('')||'<div class="empty-state" style="grid-column:1/-1">No maps found for this mode.</div>';
+  }
+  $('mapModeFilter').addEventListener('change',renderMaps);
+  function csvParse(text){
+    const rows=[];let row=[],cell='',quoted=false;
+    for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')quoted=false;else cell+=c;}else{if(c==='"')quoted=true;else if(c===','){row.push(cell);cell='';}else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';}else if(c!=='\r')cell+=c;}}
+    row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows;
+  }
+  function parseMatches(text){
+    const rows=csvParse(text);if(rows.length<2)throw Error('The CSV needs a header and at least one match row.');
+    const headers=rows[0].map(x=>x.trim().toLowerCase());const required=['mode','map','teama','teamb','winner','date'];const missing=required.filter(x=>!headers.includes(x));if(missing.length)throw Error('Missing columns: '+missing.join(', '));
+    const ix=Object.fromEntries(required.map(k=>[k,headers.indexOf(k)]));const incoming=[];let skipped=0;
+    for(const row of rows.slice(1)){if(!row.some(v=>v.trim()))continue;const teamA=row[ix.teama].split(/[|;]/).map(v=>v.trim()).filter(Boolean);const teamB=row[ix.teamb].split(/[|;]/).map(v=>v.trim()).filter(Boolean);const winner=row[ix.winner].trim().toUpperCase();const map=row[ix.map].trim(),mode=row[ix.mode].trim(),date=row[ix.date].trim();
+      const ok=teamA.length===3&&teamB.length===3&&['A','B','D'].includes(winner);
+      const known=[...teamA,...teamB].every(n=>brawlerByName(n));const uniqueTeams=new Set(teamA.map(normalize)).size===3&&new Set(teamB.map(normalize)).size===3;if(!ok||!map||!mode||!known||!uniqueTeams){skipped++;continue;}
+      incoming.push({mode,map,teamA:teamA.map(n=>brawlerByName(n).name),teamB:teamB.map(n=>brawlerByName(n).name),winner,date});
+    }
+    if(!incoming.length)throw Error('No valid rows found. Check team names and confirm each side has exactly 3 Brawlers.');return {incoming,skipped};
+  }
+  $('csvFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=parseMatches(await file.text());const seen=new Set(state.matches.map(m=>[m.mode,m.map,m.date,[...m.teamA].sort().join('|'),[...m.teamB].sort().join('|'),m.winner].join('::')));const fresh=parsed.incoming.filter(m=>!seen.has([m.mode,m.map,m.date,[...m.teamA].sort().join('|'),[...m.teamB].sort().join('|'),m.winner].join('::')));state.matches.push(...fresh);saveMatches();renderDataStats();renderRecommendations();$('importMessage').textContent=`Added ${fresh.length} new matches. Skipped ${parsed.skipped} invalid rows and ${parsed.incoming.length-fresh.length} duplicates.`;toast(`Added ${fresh.length} new match records.`);}catch(err){$('importMessage').textContent=err.message;toast(err.message);}e.target.value='';});
+  $('downloadTemplate').onclick=()=>{const csv='mode,map,teamA,teamB,winner,date\nGem Grab,Hard Rock Mine,Shelly|Gene|Max,Colt|Nita|Spike,A,2026-11-20\nKnockout,Goldarm Gulch,Piper|Belle|Gene,Leon|Crow|Stu,B,2026-11-21\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='brawl-iq-match-template.csv';a.click();URL.revokeObjectURL(a.href);};
+  $('clearData').onclick=()=>{if(!confirm('Delete all imported match records stored in this browser?'))return;state.matches=[];saveMatches();renderDataStats();renderRecommendations();$('importMessage').textContent='Imported data cleared.';toast('Local match data cleared.');};
+  function makeAggregate(){const agg={};for(const m of evidenceMatchRecords()){for(const [side,team] of [['A',m.teamA],['B',m.teamB]]){for(const name of new Set(team)){const k=name;agg[k]??={games:0,wins:0};agg[k].games++;if(m.winner===side)agg[k].wins++;}}}return Object.entries(agg).map(([name,v])=>({name,...v,rate:(v.wins+5)/(v.games+10),confidence:v.games/(v.games+10)})).sort((a,b)=>b.rate-a.rate||b.games-a.games);}
+  function renderRecentMatches(){
+    const rows=[...allMatchRecords()].sort((a,b)=>String(b.date||b.battleTime||'').localeCompare(String(a.date||a.battleTime||''))).slice(0,15);
+    $('recentMatches').innerHTML=rows.length?rows.map(m=>`<tr><td>${safe(shortWhen(m.date||m.battleTime))}</td><td>${safe(m.mode||'—')}</td><td>${safe(m.map||'—')}</td><td>${safe(m.battleType||'CSV import')}</td><td>${safe(m.winner==='A'?'Team A':m.winner==='B'?'Team B':'Draw')}</td><td>${safe(m.source||'CSV import')}${m.sourceTag?' · #'+safe(m.sourceTag):''}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">No ranked matches yet. Start the automatic crawler or import a CSV.</td></tr>';
+  }
+  function renderDataStats(){
+    const records=evidenceMatchRecords();const matches=records.length;const apps=matches*6;const maps=new Set(records.map(m=>m.map)).size;const pairs=new Set();for(const m of records)for(const a of m.teamA)for(const b of m.teamB)pairs.add([a,b].sort().join('|'));
+    $('statMatches').textContent=matches;$('dataMatches').textContent=matches;$('dataAppearances').textContent=apps;$('dataMaps').textContent=maps;$('dataMatchups').textContent=pairs.size;
+    const rows=makeAggregate();$('performanceTable').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${safe(r.name)}</b></td><td>${r.games}</td><td>${r.wins}</td><td class="${r.rate>=.5?'up':'down'}">${(r.rate*100).toFixed(1)}%</td><td>${Math.round(r.confidence*100)}%</td></tr>`).join(''):'<tr><td colspan="5" class="empty-state">The crawler has not collected ranked matches yet. Start it to populate these statistics.</td></tr>';
+    renderRecentMatches();
+  }
+
+  $('evidenceScope').addEventListener('change',e=>{state.evidenceScope=e.target.value;renderDataStats();renderRecommendations();});
+  function shortWhen(value){if(!value)return '—';let v=String(value);if(/^\d{8}T\d{6}(?:\.\d+)?Z$/.test(v))v=`${v.slice(0,4)}-${v.slice(4,6)}-${v.slice(6,8)}T${v.slice(9,11)}:${v.slice(11,13)}:${v.slice(13,15)}Z`;const d=new Date(v);return Number.isNaN(d.getTime())?String(value):d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
+  function setCollectorMessage(message,kind=''){const el=$('collectorMessage');if(!el)return;el.textContent=message;el.className='collector-status'+(kind?' '+kind:'');}
+  function setKeyMessage(message,kind=''){const el=$('keyMessage');if(!el)return;el.textContent=message;el.className='collector-status'+(kind?' '+kind:'');}
+  function selectedSeedRegions(){return [...document.querySelectorAll('[data-seed-region]:checked')].map(el=>el.dataset.seedRegion);}
+  async function refreshCollector(fetchMatches=false){
+    try{
+      const [status,playersData]=await Promise.all([collectorRequest('/status'),collectorRequest('/players')]);
+      if(fetchMatches || status.matches!==state.apiTotalMatches){const matchesData=await collectorRequest('/matches?limit=50000');state.apiMatches=matchesData.matches||[];state.apiTotalMatches=Number(matchesData.total||state.apiMatches.length);}
+      $('keyBadge').textContent=status.apiKeyConfigured?'KEY VERIFIED':'NOT CONNECTED';$('keyBadge').className='tag '+(status.apiKeyConfigured?'green':'yellow');
+      $('collectorPlayers').textContent=Number(status.players||0).toLocaleString();$('collectorMatches').textContent=Number(status.matches||0).toLocaleString();$('collectorQueued').textContent=Number(status.queueSize||0).toLocaleString();$('collectorLastSync').textContent=shortWhen(status.lastSync);
+      $('autoSyncToggle').checked=!!status.autoSync;$('syncInterval').value=String(status.syncIntervalMinutes||15);
+      const selected=new Set(status.seedRegions||['global','US']);document.querySelectorAll('[data-seed-region]').forEach(el=>{el.checked=selected.has(el.dataset.seedRegion);});
+      $('apiDot').className='dot live';$('apiStatus').textContent=status.host==='hosted'?'CLOUD COLLECTOR ONLINE':'LOCAL COLLECTOR ONLINE';
+      if(status.apiKeyManaged){$('apiKeySetup').classList.add('hidden');$('apiKeyNote').textContent=status.apiKeyConfigured?'The site owner has configured the Supercell API key securely on the server. It is never shown to visitors.':'The site owner still needs to configure the Supercell API key in hosting settings.';}else{$('apiKeySetup').classList.remove('hidden');$('apiKeyNote').textContent='For local use, add a Supercell API key here. The key is stored in the private local config file.';}
+      if(status.apiKeyConfigured)setKeyMessage(status.apiKeyManaged?'Supercell API key is configured securely by the site owner.':'API key verified and stored locally. The key is not displayed again.','good');
+      else setKeyMessage(status.apiKeyManaged?'The site owner needs to configure the Supercell API key in hosting settings.':'Add a Supercell API key to begin automatic leaderboard discovery.','');
+      renderTrackedPlayers(playersData.players||[]);
+      const sync=status.sync||{};
+      if(sync.running){const phase=sync.phase==='leaderboard'?'Seeding leaderboards':`Crawling ${sync.currentPlayer?'#'+sync.currentPlayer:'ranked battle logs'}`;setCollectorMessage(`${phase} — ${sync.playersDone||0}/${sync.playersTotal||0} player logs processed; ${Number(sync.newMatches||0).toLocaleString()} new matches and ${Number(sync.discoveredPlayers||0).toLocaleString()} new players found.`);}
+      else setCollectorMessage(sync.lastMessage||'Crawler ready. Connect your API key and start discovery.','good');
+      renderDataStats();renderRecommendations();
+    }catch(err){
+      $('apiDot').className='dot off';$('apiStatus').textContent='SERVER OFFLINE';
+      setKeyMessage('The BRAWL IQ server is not responding. Check the hosting service or local server.','error');
+      setCollectorMessage(err.message,'error');
+      $('trackedPlayers').innerHTML='<div class="empty-state">Start the local collector to manage the data crawl.</div>';
+    }
+  }
+  function renderTrackedPlayers(players){
+    $('trackedPlayers').innerHTML=players.length?players.map(p=>`<div class="tracked-player"><div><strong>${safe(p.name)}</strong><small>#${safe(p.tag)} · ${p.isSeed?'Leaderboard seed':`Discovered at depth ${p.discoveryDepth}`} · ${p.matchesAdded||0} new unique matches · Last checked: ${safe(shortWhen(p.lastSync))}${p.lastError?` · <span style="color:#ff9aaa">${safe(p.lastError)}</span>`:''}</small></div><div class="tracked-actions"><span class="tag ${p.isSeed?'green':'blue'}">${p.isSeed?'SEED':'DISCOVERED'}</span></div></div>`).join(''):'<div class="empty-state">No players discovered yet. Connect your API key and start the crawler.</div>';
+  }
+  $('saveApiKey').onclick=async()=>{
+    const key=$('apiKeyInput').value.trim();if(!key){setKeyMessage('Paste your API key first.','error');return;}
+    $('saveApiKey').disabled=true;setKeyMessage('Verifying key with Supercell…');
+    try{const r=await collectorRequest('/config/key',{method:'POST',body:JSON.stringify({apiKey:key})});$('apiKeyInput').value='';setKeyMessage(r.message,'good');toast('Supercell API key verified.');await refreshCollector();}
+    catch(err){setKeyMessage(err.message,'error');}finally{$('saveApiKey').disabled=false;}
+  };
+  $('syncNow').onclick=async()=>{
+    $('syncNow').disabled=true;setCollectorMessage('Starting leaderboard seeding and automatic player discovery…');
+    try{const r=await collectorRequest('/crawl/start',{method:'POST',body:'{}'});setCollectorMessage(r.message||'Ranked crawler started.');toast('BRAWL IQ crawler started.');await refreshCollector();}
+    catch(err){setCollectorMessage(err.message,'error');}finally{$('syncNow').disabled=false;}
+  };
+  async function saveCollectorSettings(){try{await collectorRequest('/settings',{method:'POST',body:JSON.stringify({autoSync:$('autoSyncToggle').checked,syncIntervalMinutes:Number($('syncInterval').value),seedRegions:selectedSeedRegions()})});setCollectorMessage('Crawler settings saved. The next crawl will seed the selected leaderboards.','good');}catch(err){setCollectorMessage(err.message,'error');}}
+  $('autoSyncToggle').addEventListener('change',saveCollectorSettings);$('syncInterval').addEventListener('change',saveCollectorSettings);document.querySelectorAll('[data-seed-region]').forEach(el=>el.addEventListener('change',saveCollectorSettings));
+  // Refresh crawl status and server-collected records while the app is open.
+  refreshCollector(true);setInterval(()=>refreshCollector(false),12000);
+
+  // Draft board event delegation for buttons added during render.
+  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;state.bans=state.bans.filter(id=>id!==Number(b.dataset.unban));renderDraftBoard();renderBrawlerPicker();renderRecommendations();});
+  loadMatches();renderDataStats();loadGameData();
+})();
+</script>
+</body>
+</html>

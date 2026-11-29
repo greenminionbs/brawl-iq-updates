@@ -1,0 +1,1174 @@
+#!/usr/bin/env python3
+"""BRAWL IQ local collector. Python standard library only."""
+from __future__ import annotations
+
+import csv
+from contextlib import contextmanager
+import hashlib
+import hmac
+import http.cookies
+import io
+import json
+import os
+import re
+import secrets
+import sqlite3
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent
+DATA_DIR = Path(os.environ.get("BRAWL_IQ_DATA_DIR", str(ROOT))).expanduser().resolve()
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA_DIR / "brawl_iq.sqlite3"
+CONFIG_PATH = DATA_DIR / "private_config.json"
+UPDATE_CONFIG_PATH = ROOT / "update_config.json"
+API_BASE = "https://api.brawlstars.com/v1"
+PUBLIC_MODE = os.environ.get("BRAWL_IQ_PUBLIC_MODE", "0").strip().lower() in {"1", "true", "yes"}
+HOST = "0.0.0.0" if PUBLIC_MODE else "127.0.0.1"
+PORT = int(os.environ.get("PORT", "8765"))
+SESSION_COOKIE = "brawl_iq_session"
+SESSION_SECONDS = 30 * 24 * 60 * 60
+LOGIN_ATTEMPTS: dict[str, list[float]] = {}
+LOGIN_ATTEMPTS_LOCK = threading.Lock()
+DEFAULT_INTERVAL_MINUTES = 15
+DEFAULT_PLAYERS_PER_CYCLE = 50
+PLAYER_REFRESH_HOURS = 6
+LEADERBOARD_REFRESH_HOURS = 24
+CRAWL_REGIONS = ["global", "US"]
+CONFIG_LOCK = threading.Lock()
+DB_LOCK = threading.Lock()
+SYNC_LOCK = threading.Lock()
+SYNC_STATE_LOCK = threading.Lock()
+SYNC_STATE: dict[str, Any] = {
+    "running": False,
+    "startedAt": None,
+    "finishedAt": None,
+    "currentPlayer": None,
+    "playersDone": 0,
+    "playersTotal": 0,
+    "newMatches": 0,
+    "scanned": 0,
+    "discoveredPlayers": 0,
+    "seededPlayers": 0,
+    "queueSize": 0,
+    "phase": "idle",
+    "lastMessage": "Crawler is ready. Connect your API key to seed the leaderboard.",
+}
+
+
+def _persisted_secret(filename: str, env_name: str, nbytes: int = 32) -> str:
+    supplied = os.environ.get(env_name, "").strip()
+    if supplied:
+        return supplied
+    path = DATA_DIR / filename
+    try:
+        value = path.read_text("utf-8").strip()
+        if value:
+            return value
+    except OSError:
+        pass
+    value = secrets.token_urlsafe(nbytes)
+    try:
+        path.write_text(value, encoding="utf-8")
+        os.chmod(path, 0o600)
+    except OSError:
+        if PUBLIC_MODE:
+            raise RuntimeError(f"Cannot persist {filename}; configure {env_name} as a hosting secret.")
+    return value
+
+
+if PUBLIC_MODE:
+    ACCESS_PASSWORD = os.environ.get("BRAWL_IQ_ACCESS_PASSWORD", "")
+    if len(ACCESS_PASSWORD) < 12:
+        raise RuntimeError("Public mode requires BRAWL_IQ_ACCESS_PASSWORD to be at least 12 characters.")
+    PRIVATE_PATH = os.environ.get("BRAWL_IQ_PRIVATE_PATH", "").strip().strip("/")
+    if not PRIVATE_PATH:
+        PRIVATE_PATH = _persisted_secret(".private_path", "BRAWL_IQ_PRIVATE_PATH", 24)
+    if not re.fullmatch(r"[A-Za-z0-9_-]{24,100}", PRIVATE_PATH):
+        raise RuntimeError("BRAWL_IQ_PRIVATE_PATH must be 24-100 URL-safe letters, numbers, underscores, or hyphens.")
+    BASE_PATH = "/" + PRIVATE_PATH
+    SESSION_SECRET = _persisted_secret(".session_secret", "BRAWL_IQ_SESSION_SECRET", 48)
+else:
+    ACCESS_PASSWORD = ""
+    PRIVATE_PATH = ""
+    BASE_PATH = ""
+    SESSION_SECRET = ""
+
+
+def _session_signature(payload: str) -> str:
+    return hmac.new(SESSION_SECRET.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _make_session() -> str:
+    payload = f"{int(time.time()) + SESSION_SECONDS}:{secrets.token_urlsafe(16)}"
+    return payload + "." + _session_signature(payload)
+
+
+def _valid_session(cookie_header: str | None) -> bool:
+    if not PUBLIC_MODE or not cookie_header:
+        return not PUBLIC_MODE
+    jar = http.cookies.SimpleCookie()
+    try:
+        jar.load(cookie_header)
+        morsel = jar.get(SESSION_COOKIE)
+        if morsel is None:
+            return False
+        token = morsel.value
+        payload, signature = token.rsplit(".", 1)
+        expiry_text, _nonce = payload.split(":", 1)
+        if int(expiry_text) < int(time.time()):
+            return False
+        return hmac.compare_digest(signature, _session_signature(payload))
+    except (ValueError, TypeError, http.cookies.CookieError):
+        return False
+
+
+def _login_limited(ip: str) -> bool:
+    now = time.time()
+    with LOGIN_ATTEMPTS_LOCK:
+        attempts = [t for t in LOGIN_ATTEMPTS.get(ip, []) if now - t < 900]
+        LOGIN_ATTEMPTS[ip] = attempts
+        return len(attempts) >= 8
+
+
+def _record_login_failure(ip: str) -> None:
+    with LOGIN_ATTEMPTS_LOCK:
+        LOGIN_ATTEMPTS.setdefault(ip, []).append(time.time())
+
+
+def _clear_login_failures(ip: str) -> None:
+    with LOGIN_ATTEMPTS_LOCK:
+        LOGIN_ATTEMPTS.pop(ip, None)
+
+
+class ApiError(Exception):
+    def __init__(self, message: str, status: int = 502):
+        super().__init__(message)
+        self.status = status
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def load_config() -> dict[str, Any]:
+    with CONFIG_LOCK:
+        try:
+            obj = json.loads(CONFIG_PATH.read_text("utf-8"))
+            if not isinstance(obj, dict):
+                return {}
+            return obj
+        except (OSError, json.JSONDecodeError):
+            return {}
+
+
+def save_config(config: dict[str, Any]) -> None:
+    with CONFIG_LOCK:
+        temp = CONFIG_PATH.with_suffix(".tmp")
+        temp.write_text(json.dumps(config, indent=2), encoding="utf-8")
+        try:
+            os.chmod(temp, 0o600)
+        except OSError:
+            pass
+        temp.replace(CONFIG_PATH)
+        try:
+            os.chmod(CONFIG_PATH, 0o600)
+        except OSError:
+            pass
+
+
+def db_connect() -> sqlite3.Connection:
+    conn = sqlite3.connect(DB_PATH, timeout=20)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA foreign_keys=ON")
+    return conn
+
+
+@contextmanager
+def database():
+    conn = db_connect()
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def init_db() -> None:
+    with DB_LOCK, database() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tracked_players (
+                tag TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                trophies INTEGER,
+                highest_trophies INTEGER,
+                added_at TEXT NOT NULL,
+                last_sync TEXT,
+                last_error TEXT,
+                matches_added INTEGER NOT NULL DEFAULT 0,
+                discovery_depth INTEGER NOT NULL DEFAULT 0,
+                discovered_from TEXT,
+                is_seed INTEGER NOT NULL DEFAULT 0,
+                next_sync_at TEXT
+            )
+        """)
+        # Migrate databases created by earlier BRAWL IQ builds without deleting data.
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(tracked_players)").fetchall()}
+        migrations = {
+            "discovery_depth": "INTEGER NOT NULL DEFAULT 0",
+            "discovered_from": "TEXT",
+            "is_seed": "INTEGER NOT NULL DEFAULT 0",
+            "next_sync_at": "TEXT",
+        }
+        for column, declaration in migrations.items():
+            if column not in columns:
+                conn.execute(f"ALTER TABLE tracked_players ADD COLUMN {column} {declaration}")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS matches (
+                match_id TEXT PRIMARY KEY,
+                battle_time TEXT NOT NULL,
+                mode TEXT NOT NULL,
+                map TEXT NOT NULL,
+                battle_type TEXT NOT NULL,
+                team_a_json TEXT NOT NULL,
+                team_b_json TEXT NOT NULL,
+                winner TEXT NOT NULL CHECK (winner IN ('A','B','D')),
+                source_tag TEXT NOT NULL,
+                imported_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_mode_map ON matches(mode, map)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_matches_battle_time ON matches(battle_time)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_players_queue ON tracked_players(discovery_depth, next_sync_at, last_sync)")
+
+
+def normalized_tag(value: str) -> str:
+    tag = re.sub(r"[^A-Za-z0-9]", "", str(value or "")).upper()
+    if not 3 <= len(tag) <= 16:
+        raise ValueError("Enter a valid Brawl Stars player tag, such as #2PP.")
+    return tag
+
+
+def official_get(path: str, api_key: str) -> Any:
+    url = API_BASE + path
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Accept": "application/json",
+            "User-Agent": "BRAWL-IQ-local-collector/1.0",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as response:
+            raw = response.read()
+            try:
+                return json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise ApiError("Supercell returned a response that was not valid JSON.", 502)
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            body = json.loads(exc.read().decode("utf-8"))
+            detail = str(body.get("message") or body.get("reason") or body.get("detail") or "")
+        except Exception:
+            pass
+        if exc.code in (401, 403):
+            raise ApiError(
+                "Supercell rejected this API key. Check that the key is active and that its allowed IP address matches this network.",
+                401,
+            )
+        if exc.code == 404:
+            raise ApiError("Player tag not found. Recheck the tag and try again.", 404)
+        if exc.code == 429:
+            raise ApiError("Supercell rate-limited the request. Wait a little before syncing again.", 429)
+        if exc.code >= 500:
+            raise ApiError("Supercell's API is temporarily unavailable. Try again later.", 502)
+        raise ApiError(f"Supercell API error ({exc.code}). {detail}".strip(), 400)
+    except urllib.error.URLError as exc:
+        raise ApiError(f"Could not reach Supercell's API: {exc.reason}", 502)
+    except TimeoutError:
+        raise ApiError("Supercell's API request timed out. Try again.", 504)
+
+
+def config_key() -> str:
+    # On hosted deployments the key is supplied as a server-side environment secret.
+    return str(os.environ.get("SUPERCELL_API_KEY") or load_config().get("api_key") or "").strip()
+
+
+def display_mode(value: Any) -> str:
+    text = str(value or "Unknown mode").strip()
+    known = {
+        "gemgrab": "Gem Grab", "brawlball": "Brawl Ball", "hotzone": "Hot Zone",
+        "heist": "Heist", "knockout": "Knockout", "bounty": "Bounty",
+        "wipeout": "Wipeout", "duels": "Duels", "basketbrawl": "Basket Brawl",
+        "volleybrawl": "Volley Brawl", "payload": "Payload", "siege": "Siege",
+        "takedown": "Takedown", "loneStar": "Lone Star", "showdown": "Showdown",
+        "soloshowdown": "Solo Showdown", "duoshowdown": "Duo Showdown",
+    }
+    key = re.sub(r"[^a-z]", "", text.lower())
+    if key in known:
+        return known[key]
+    spaced = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text)
+    return " ".join(w.capitalize() for w in spaced.split())
+
+
+def player_brawler_name(player: dict[str, Any]) -> str | None:
+    brawler = player.get("brawler")
+    if isinstance(brawler, dict):
+        name = brawler.get("name")
+        if name:
+            return str(name).strip()
+    return None
+
+
+def make_match_id(battle_time: str, mode: str, map_name: str, teams: list[list[dict[str, Any]]]) -> str:
+    """Stable match identity, preserving the previous BRAWL IQ ID format for upgrades."""
+    signatures: list[str] = []
+    for team in teams:
+        members = []
+        for player in team:
+            tag = re.sub(r"[^A-Za-z0-9]", "", str(player.get("tag") or "")).upper()
+            brawler_id = str(player.get("brawler_id") or player.get("brawler") or "")
+            if not tag:
+                raise ValueError("A ranked match is missing one or more player tags.")
+            members.append(f"{tag}:{brawler_id}")
+        signatures.append(",".join(sorted(members)))
+    payload = "|".join([battle_time, mode.lower(), map_name.lower(), *sorted(signatures)])
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def extract_match(item: dict[str, Any], source_tag: str) -> dict[str, Any] | None:
+    """Parse only completed, standard 3v3 Ranked matches from a player's battle log."""
+    event = item.get("event") or {}
+    battle = item.get("battle") or {}
+    raw_type = str(battle.get("type") or battle.get("battleType") or "").strip()
+    battle_type_key = re.sub(r"[^a-z]", "", raw_type.lower())
+    if "ranked" not in battle_type_key:
+        return None
+    raw_teams = battle.get("teams")
+    if not isinstance(raw_teams, list) or len(raw_teams) != 2:
+        return None
+    if not all(isinstance(team, list) and len(team) == 3 for team in raw_teams):
+        return None
+
+    teams: list[list[dict[str, Any]]] = []
+    for raw_team in raw_teams:
+        team: list[dict[str, Any]] = []
+        for player in raw_team:
+            if not isinstance(player, dict) or not player_brawler_name(player):
+                return None
+            try:
+                tag = normalized_tag(str(player.get("tag") or ""))
+            except ValueError:
+                return None
+            raw_brawler = player.get("brawler") or {}
+            team.append({
+                "tag": tag,
+                "name": str(player.get("name") or tag),
+                "brawler": player_brawler_name(player),
+                "brawler_id": str(raw_brawler.get("id") or raw_brawler.get("name") or player_brawler_name(player) or ""),
+            })
+        teams.append(team)
+
+    source = normalized_tag(source_tag)
+    side = next((i for i, team in enumerate(teams) if any(p["tag"] == source for p in team)), None)
+    if side is None:
+        return None
+    result = str(battle.get("result") or "").strip().lower()
+    if result == "victory":
+        winner = "A" if side == 0 else "B"
+    elif result == "defeat":
+        winner = "B" if side == 0 else "A"
+    elif result == "draw":
+        winner = "D"
+    else:
+        return None
+
+    battle_time = str(item.get("battleTime") or "").strip()
+    map_name = str(event.get("map") or battle.get("map") or "").strip()
+    raw_mode = event.get("mode") or battle.get("mode") or ""
+    if not battle_time or not map_name or not raw_mode:
+        return None
+    mode = display_mode(raw_mode)
+    match_id = make_match_id(battle_time, mode, map_name, teams)
+    return {
+        "match_id": match_id,
+        "battle_time": battle_time,
+        "mode": mode,
+        "map": map_name,
+        "battle_type": raw_type or "ranked",
+        "teams": teams,
+        "team_a": [p["brawler"] for p in teams[0]],
+        "team_b": [p["brawler"] for p in teams[1]],
+        "winner": winner,
+    }
+
+
+def add_discovered_player(conn: sqlite3.Connection, player: dict[str, Any], parent_tag: str, depth: int) -> bool:
+    try:
+        tag = normalized_tag(str(player.get("tag") or ""))
+    except ValueError:
+        return False
+    name = str(player.get("name") or tag).strip()[:80] or tag
+    cur = conn.execute(
+        """INSERT OR IGNORE INTO tracked_players
+           (tag,name,added_at,discovery_depth,discovered_from,is_seed)
+           VALUES(?,?,?,?,?,0)""",
+        (tag, name, utc_now(), depth, parent_tag),
+    )
+    inserted = cur.rowcount > 0
+    if not inserted:
+        conn.execute(
+            """UPDATE tracked_players
+               SET name=CASE WHEN name='' OR name=tag THEN ? ELSE name END,
+                   discovery_depth=MIN(discovery_depth, ?)
+               WHERE tag=?""",
+            (name, depth, tag),
+        )
+    return inserted
+
+
+def leaderboard_seed(api_key: str, force: bool = False) -> dict[str, Any]:
+    config = load_config()
+    last_seed = config.get("last_leaderboard_seed_at")
+    if not force and last_seed:
+        try:
+            parsed = datetime.fromisoformat(str(last_seed).replace("Z", "+00:00"))
+            if datetime.now(timezone.utc) - parsed < timedelta(hours=LEADERBOARD_REFRESH_HOURS):
+                return {"seeded": 0, "skipped": True, "regions": config.get("seed_regions", CRAWL_REGIONS), "errors": []}
+        except ValueError:
+            pass
+
+    regions = config.get("seed_regions") or CRAWL_REGIONS
+    if not isinstance(regions, list) or not regions:
+        regions = CRAWL_REGIONS
+    regions = [str(region).strip().upper() if str(region).lower() != "global" else "global" for region in regions]
+    total = 0
+    errors = []
+    succeeded = 0
+    for region in regions:
+        try:
+            payload = official_get(f"/rankings/{urllib.parse.quote(region, safe='')}/players?limit=200", api_key)
+            items = payload.get("items", []) if isinstance(payload, dict) else []
+            if not isinstance(items, list):
+                raise ApiError(f"The {region} leaderboard response had an unexpected format.", 502)
+            with DB_LOCK, database() as conn:
+                for player in items:
+                    if not isinstance(player, dict):
+                        continue
+                    try:
+                        tag = normalized_tag(str(player.get("tag") or ""))
+                    except ValueError:
+                        continue
+                    name = str(player.get("name") or tag).strip()[:80] or tag
+                    conn.execute(
+                        """INSERT INTO tracked_players
+                           (tag,name,trophies,added_at,discovery_depth,discovered_from,is_seed)
+                           VALUES(?,?,?,?,0,?,1)
+                           ON CONFLICT(tag) DO UPDATE SET
+                             name=excluded.name,
+                             trophies=excluded.trophies,
+                             is_seed=1,
+                             discovery_depth=0""",
+                        (tag, name, player.get("trophies"), utc_now(), f"{region} leaderboard"),
+                    )
+                    total += 1
+            succeeded += 1
+            time.sleep(0.25)
+        except ApiError as exc:
+            errors.append({"region": region, "error": str(exc)})
+            if exc.status in (401, 403, 429):
+                break
+    if succeeded:
+        config["last_leaderboard_seed_at"] = utc_now()
+        config["seed_regions"] = regions
+        save_config(config)
+    elif errors:
+        raise ApiError("Could not seed leaderboard players: " + "; ".join(f"{e['region']}: {e['error']}" for e in errors), 502)
+    with DB_LOCK, database() as conn:
+        unique = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
+    return {"seeded": total, "uniquePlayers": unique, "regions": regions, "errors": errors, "skipped": False}
+
+
+def sync_player_data(tag: str, api_key: str) -> dict[str, Any]:
+    encoded_tag = urllib.parse.quote("#" + tag, safe="")
+    payload = official_get(f"/players/{encoded_tag}/battlelog", api_key)
+    items = payload.get("items", []) if isinstance(payload, dict) else payload
+    if not isinstance(items, list):
+        raise ApiError("The battle-log response had an unexpected format.", 502)
+
+    with DB_LOCK, database() as conn:
+        row = conn.execute("SELECT discovery_depth FROM tracked_players WHERE tag=?", (tag,)).fetchone()
+    parent_depth = int(row["discovery_depth"]) if row else 0
+    new_count = 0
+    eligible = 0
+    discovered = 0
+    scanned = len(items)
+    with DB_LOCK, database() as conn:
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            try:
+                match = extract_match(item, tag)
+            except ValueError:
+                match = None
+            if not match:
+                continue
+            eligible += 1
+            for team in match["teams"]:
+                for player in team:
+                    if player["tag"] != tag:
+                        if add_discovered_player(conn, player, tag, parent_depth + 1):
+                            discovered += 1
+            cur = conn.execute(
+                """INSERT OR IGNORE INTO matches
+                   (match_id,battle_time,mode,map,battle_type,team_a_json,team_b_json,winner,source_tag,imported_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    match["match_id"], match["battle_time"], match["mode"], match["map"],
+                    match["battle_type"], json.dumps(match["team_a"]), json.dumps(match["team_b"]),
+                    match["winner"], tag, utc_now(),
+                ),
+            )
+            new_count += max(cur.rowcount, 0)
+        now = datetime.now(timezone.utc)
+        next_sync = (now + timedelta(hours=PLAYER_REFRESH_HOURS)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        conn.execute(
+            "UPDATE tracked_players SET last_sync=?, next_sync_at=?, last_error=NULL, matches_added=matches_added+? WHERE tag=?",
+            (utc_now(), next_sync, new_count, tag),
+        )
+    return {"tag": tag, "scanned": scanned, "eligible": eligible, "newMatches": new_count, "discoveredPlayers": discovered}
+
+
+def run_crawl_cycle() -> dict[str, Any]:
+    if not SYNC_LOCK.acquire(blocking=False):
+        return {"busy": True, "message": "A crawl is already running."}
+    try:
+        api_key = config_key()
+        if not api_key:
+            raise ApiError("Add your Supercell API key first.", 400)
+        with SYNC_STATE_LOCK:
+            SYNC_STATE.update({
+                "running": True, "startedAt": utc_now(), "finishedAt": None,
+                "currentPlayer": None, "playersDone": 0, "playersTotal": 0,
+                "newMatches": 0, "scanned": 0, "discoveredPlayers": 0,
+                "seededPlayers": 0, "phase": "leaderboard",
+                "lastMessage": "Seeding the crawler from ranked leaderboards…",
+            })
+        seed = leaderboard_seed(api_key)
+        with SYNC_STATE_LOCK:
+            SYNC_STATE["seededPlayers"] = seed.get("seeded", 0)
+            SYNC_STATE["phase"] = "battlelogs"
+
+        with DB_LOCK, database() as conn:
+            total_players = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
+            queue_rows = conn.execute(
+                """SELECT tag,discovery_depth FROM tracked_players
+                   WHERE next_sync_at IS NULL OR next_sync_at <= ?
+                   ORDER BY discovery_depth ASC, is_seed DESC,
+                            CASE WHEN last_sync IS NULL THEN 0 ELSE 1 END ASC,
+                            COALESCE(last_sync,'') ASC, added_at ASC
+                   LIMIT ?""",
+                (utc_now(), DEFAULT_PLAYERS_PER_CYCLE),
+            ).fetchall()
+            queue_total = conn.execute(
+                "SELECT COUNT(*) FROM tracked_players WHERE next_sync_at IS NULL OR next_sync_at <= ?",
+                (utc_now(),),
+            ).fetchone()[0]
+        tags = [(str(row["tag"]), int(row["discovery_depth"] or 0)) for row in queue_rows]
+        with SYNC_STATE_LOCK:
+            SYNC_STATE["playersTotal"] = len(tags)
+            SYNC_STATE["queueSize"] = queue_total
+            SYNC_STATE["lastMessage"] = f"Crawler found {total_players:,} players and {queue_total:,} due in the queue. Processing up to {len(tags)} this cycle."
+
+        total_new = total_scanned = total_discovered = 0
+        errors = []
+        for index, (tag, depth) in enumerate(tags):
+            with SYNC_STATE_LOCK:
+                SYNC_STATE["currentPlayer"] = tag
+                SYNC_STATE["playersDone"] = index
+                SYNC_STATE["lastMessage"] = f"Reading ranked battle log for #{tag} — {index + 1}/{len(tags)}"
+            try:
+                result = sync_player_data(tag, api_key)
+                total_new += result["newMatches"]
+                total_scanned += result["scanned"]
+                total_discovered += result["discoveredPlayers"]
+            except ApiError as exc:
+                errors.append({"tag": tag, "error": str(exc)})
+                retry_hours = 6 if exc.status in (401, 403, 429) else 24
+                retry_at = (datetime.now(timezone.utc) + timedelta(hours=retry_hours)).isoformat(timespec="seconds").replace("+00:00", "Z")
+                with DB_LOCK, database() as conn:
+                    conn.execute("UPDATE tracked_players SET last_sync=?, next_sync_at=?, last_error=? WHERE tag=?", (utc_now(), retry_at, str(exc), tag))
+                if exc.status in (401, 403, 429):
+                    break
+            with SYNC_STATE_LOCK:
+                SYNC_STATE["playersDone"] = index + 1
+                SYNC_STATE["newMatches"] = total_new
+                SYNC_STATE["scanned"] = total_scanned
+                SYNC_STATE["discoveredPlayers"] = total_discovered
+            # Conservative pacing, below the API's published request-rate ceiling.
+            if index < len(tags) - 1:
+                time.sleep(0.28)
+
+        with DB_LOCK, database() as conn:
+            player_count = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
+            match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
+            due_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE next_sync_at IS NULL OR next_sync_at <= ?", (utc_now(),)).fetchone()[0]
+        summary = f"Crawl cycle complete: {total_new:,} new ranked matches; discovered {total_discovered:,} new players; {due_count:,} players remain due."
+        if errors:
+            summary += f" {len(errors)} player request(s) failed."
+        with SYNC_STATE_LOCK:
+            SYNC_STATE.update({
+                "running": False, "finishedAt": utc_now(), "currentPlayer": None,
+                "playersDone": len(tags), "newMatches": total_new, "scanned": total_scanned,
+                "discoveredPlayers": total_discovered, "queueSize": due_count,
+                "phase": "idle", "lastMessage": summary,
+            })
+        return {
+            "seed": seed, "playersProcessed": len(tags), "players": player_count,
+            "matches": match_count, "queueSize": due_count, "newMatches": total_new,
+            "scanned": total_scanned, "discoveredPlayers": total_discovered, "errors": errors,
+        }
+    finally:
+        with SYNC_STATE_LOCK:
+            SYNC_STATE["running"] = False
+            SYNC_STATE["phase"] = "idle"
+            if not SYNC_STATE.get("finishedAt"):
+                SYNC_STATE["finishedAt"] = utc_now()
+        SYNC_LOCK.release()
+
+
+def launch_crawl() -> bool:
+    with SYNC_STATE_LOCK:
+        if SYNC_STATE.get("running"):
+            return False
+    def worker() -> None:
+        try:
+            run_crawl_cycle()
+        except Exception as exc:
+            with SYNC_STATE_LOCK:
+                SYNC_STATE.update({"running": False, "phase": "idle", "finishedAt": utc_now(), "lastMessage": f"Crawler failed: {exc}"})
+    threading.Thread(target=worker, name="BRAWL-IQ-Crawler", daemon=True).start()
+    return True
+
+
+def auto_sync_worker() -> None:
+    last_run = 0.0
+    while True:
+        time.sleep(10)
+        config = load_config()
+        if not config.get("auto_sync", True) or not config.get("api_key"):
+            continue
+        try:
+            interval = int(config.get("sync_interval_minutes", DEFAULT_INTERVAL_MINUTES))
+        except (ValueError, TypeError):
+            interval = DEFAULT_INTERVAL_MINUTES
+        interval = max(15, min(interval, 240))
+        if time.time() - last_run >= interval * 60:
+            last_run = time.time()
+            launch_crawl()
+
+
+def json_safe_player(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "tag": row["tag"], "name": row["name"], "trophies": row["trophies"],
+        "highestTrophies": row["highest_trophies"], "addedAt": row["added_at"],
+        "lastSync": row["last_sync"], "lastError": row["last_error"],
+        "matchesAdded": row["matches_added"], "discoveryDepth": row["discovery_depth"],
+        "discoveredFrom": row["discovered_from"], "isSeed": bool(row["is_seed"]),
+        "nextSyncAt": row["next_sync_at"],
+    }
+
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "BRAWLIQLocal/2.0"
+
+    def log_message(self, fmt: str, *args: Any) -> None:
+        print("[BRAWL IQ] " + (fmt % args))
+
+    def _safe_host(self) -> bool:
+        if PUBLIC_MODE:
+            # The hosting provider terminates HTTPS and forwards requests to this process.
+            return True
+        host = (self.headers.get("Host") or "").split(":", 1)[0].lower()
+        return host in {"127.0.0.1", "localhost"}
+
+    def _security_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Robots-Tag", "noindex, nofollow, noarchive")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cache-Control", "no-store")
+
+    def _send_json(self, data: Any, status: int = 200, extra_headers: dict[str, str] | None = None) -> None:
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self._security_headers()
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_html(self, html: str, status: int = 200, extra_headers: dict[str, str] | None = None) -> None:
+        body = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self._security_headers()
+        for key, value in (extra_headers or {}).items():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_file(self, path: Path) -> None:
+        data = path.read_text("utf-8")
+        if path.suffix == ".html":
+            base = json.dumps(BASE_PATH)
+            try:
+                app_version = (ROOT / "VERSION").read_text("utf-8").strip()
+            except OSError:
+                app_version = "dev"
+            version = json.dumps(app_version)
+            injected = f"<script>window.BRAWL_IQ_BASE_PATH={base};window.BRAWL_IQ_VERSION={version};</script>"
+            data = data.replace("</head>", injected + "\n</head>", 1)
+        encoded = data.encode("utf-8")
+        content_type = "text/html; charset=utf-8" if path.suffix == ".html" else "text/plain; charset=utf-8"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(encoded)))
+        self._security_headers()
+        self.end_headers()
+        self.wfile.write(encoded)
+
+    def _login_page(self, error: str = "") -> None:
+        base = json.dumps(BASE_PATH)
+        safe_error = json.dumps(error)
+        html = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#07111f"><title>BRAWL IQ — Private Access</title>
+<style>
+*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(800px 500px at 50% -10%,rgba(62,146,255,.19),transparent 65%),#070d18;color:#edf4ff;font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}}.card{{width:min(100%,420px);padding:32px;border:1px solid #263a56;border-radius:20px;background:linear-gradient(160deg,#121e31,#0c1524);box-shadow:0 24px 80px #0008}}.mark{{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#56dff3,#668cff);color:#061221;font-size:22px;font-weight:1000}}h1{{margin:20px 0 4px;font-size:26px;letter-spacing:-.04em}}.sub{{margin:0 0 24px;color:#96a9c3;font-size:13px}}label{{display:block;margin:0 0 8px;color:#b6c7dc;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}}input{{width:100%;padding:13px 14px;border:1px solid #304761;border-radius:10px;background:#091321;color:#fff;font:inherit;outline:none}}input:focus{{border-color:#56dff3;box-shadow:0 0 0 3px #56dff322}}button{{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:linear-gradient(120deg,#56dff3,#668cff);color:#061221;font-weight:900;cursor:pointer}}#message{{min-height:20px;margin-top:13px;color:#ff9aa9;font-size:12px}}.by{{margin-top:23px;text-align:center;color:#657b98;font-size:10px;letter-spacing:.13em;text-transform:uppercase}}
+</style></head><body><main class="card"><div class="mark">B</div><h1>BRAWL IQ</h1><p class="sub">Private competitive draft intelligence. Enter the access password to continue.</p><form id="login"><label for="password">Access password</label><input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" autofocus><button type="submit">UNLOCK BRAWL IQ</button><div id="message" role="status" aria-live="polite"></div></form><div class="by">Created by Greenminion</div></main>
+<script>
+const base={base};const form=document.getElementById('login');const message=document.getElementById('message');form.addEventListener('submit',async e=>{{e.preventDefault();message.textContent='Checking password…';const password=document.getElementById('password').value;try{{const r=await fetch(base+'/auth/login',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{password}}),credentials:'same-origin'}});const data=await r.json();if(!r.ok)throw new Error(data.error||'Access denied.');window.location.replace(base+'/app');}}catch(err){{message.textContent=err.message;document.getElementById('password').select();}}}});
+</script></body></html>"""
+        self._send_html(html)
+
+    def _is_logged_in(self) -> bool:
+        return _valid_session(self.headers.get("Cookie"))
+
+    def _rewrite_public_path(self) -> str | None:
+        """Validate the hidden invite path and rewrite /<invite>/api/... to /api/... ."""
+        original = urllib.parse.urlparse(self.path)
+        path = original.path
+        if not PUBLIC_MODE:
+            return path
+        if path == "/robots.txt":
+            self._send_html("User-agent: *\nDisallow: /\n", 200)
+            return None
+        if path in {BASE_PATH, BASE_PATH + "/"}:
+            if self._is_logged_in():
+                self.send_response(302)
+                self.send_header("Location", BASE_PATH + "/app")
+                self._security_headers()
+                self.end_headers()
+            else:
+                self._login_page()
+            return None
+        if path == BASE_PATH + "/app":
+            if not self._is_logged_in():
+                self.send_response(302)
+                self.send_header("Location", BASE_PATH + "/")
+                self._security_headers()
+                self.end_headers()
+                return None
+            self.path = "/" + (original.query and "?" + original.query or "")
+            return "/"
+        api_prefix = BASE_PATH + "/api/"
+        if path.startswith(api_prefix):
+            if not self._is_logged_in():
+                self._send_json({"error": "Enter the BRAWL IQ access password first."}, 401)
+                return None
+            self.path = path[len(BASE_PATH):] + ("?" + original.query if original.query else "")
+            return urllib.parse.urlparse(self.path).path
+        return "__NOT_FOUND__"
+
+    def _body(self) -> dict[str, Any]:
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            raise ValueError("Invalid content length.")
+        if length > 1_000_000:
+            raise ValueError("Request is too large.")
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            obj = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise ValueError("Request body must be valid JSON.")
+        if not isinstance(obj, dict):
+            raise ValueError("Request body must be a JSON object.")
+        return obj
+
+    def _require_key(self) -> str:
+        key = config_key()
+        if not key:
+            raise ApiError("Add your Supercell API key first.", 400)
+        return key
+
+    def do_GET(self) -> None:
+        if not self._safe_host():
+            self._send_json({"error": "Host not allowed."}, 403)
+            return
+        public_path = self._rewrite_public_path()
+        if public_path is None:
+            return
+        if public_path == "__NOT_FOUND__":
+            self._send_json({"error": "Not found."}, 404)
+            return
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        if path == "/" or path == "/index.html":
+            self._send_file(ROOT / "index.html")
+            return
+        if path == "/api/update/config":
+            try:
+                cfg = json.loads(UPDATE_CONFIG_PATH.read_text("utf-8"))
+            except (OSError, json.JSONDecodeError):
+                cfg = {"repository": "", "branch": "main"}
+            self._send_json({"repository": str(cfg.get("repository", "")), "branch": str(cfg.get("branch", "main"))})
+            return
+        if path == "/api/update/check":
+            try:
+                from updater import check_for_updates
+                self._send_json(check_for_updates())
+            except Exception as exc:
+                self._send_json({"configured": False, "available": False, "error": str(exc)}, 200)
+            return
+        if path == "/api/status":
+            config = load_config()
+            with DB_LOCK, database() as conn:
+                player_count = conn.execute("SELECT COUNT(*) FROM tracked_players").fetchone()[0]
+                seed_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE is_seed=1").fetchone()[0]
+                match_count = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
+                latest = conn.execute("SELECT MAX(last_sync) FROM tracked_players").fetchone()[0]
+                queue_count = conn.execute("SELECT COUNT(*) FROM tracked_players WHERE next_sync_at IS NULL OR next_sync_at <= ?", (utc_now(),)).fetchone()[0]
+            with SYNC_STATE_LOCK:
+                sync = dict(SYNC_STATE)
+            self._send_json({
+                "apiKeyConfigured": bool(config_key()),
+                "apiKeyManaged": bool(os.environ.get("SUPERCELL_API_KEY")) or PUBLIC_MODE,
+                "publicMode": PUBLIC_MODE,
+                "players": player_count,
+                "seedPlayers": seed_count,
+                "queueSize": queue_count,
+                "matches": match_count,
+                "lastSync": latest,
+                "autoSync": bool(config.get("auto_sync", True)),
+                "syncIntervalMinutes": int(config.get("sync_interval_minutes", DEFAULT_INTERVAL_MINUTES)),
+                "playersPerCycle": DEFAULT_PLAYERS_PER_CYCLE,
+                "seedRegions": config.get("seed_regions", CRAWL_REGIONS),
+                "sync": sync,
+                "host": "hosted" if PUBLIC_MODE else "local",
+            })
+            return
+        if path == "/api/players":
+            with DB_LOCK, database() as conn:
+                rows = conn.execute("SELECT * FROM tracked_players ORDER BY discovery_depth ASC, added_at DESC LIMIT 30").fetchall()
+            self._send_json({"players": [json_safe_player(row) for row in rows]})
+            return
+        if path == "/api/matches":
+            params = urllib.parse.parse_qs(parsed.query)
+            try:
+                limit = max(1, min(50000, int((params.get("limit") or ["5000"])[0])))
+            except ValueError:
+                limit = 5000
+            with DB_LOCK, database() as conn:
+                total = conn.execute("SELECT COUNT(*) FROM matches WHERE lower(battle_type) LIKE '%ranked%'").fetchone()[0]
+                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' ORDER BY battle_time DESC LIMIT ?", (limit,)).fetchall()
+            matches = []
+            for row in rows:
+                matches.append({
+                    "id": row["match_id"], "date": row["battle_time"], "battleTime": row["battle_time"],
+                    "mode": row["mode"], "map": row["map"], "battleType": row["battle_type"],
+                    "teamA": json.loads(row["team_a_json"]), "teamB": json.loads(row["team_b_json"]),
+                    "winner": row["winner"], "source": "Supercell API", "sourceTag": row["source_tag"],
+                })
+            self._send_json({"matches": matches, "total": total, "returned": len(matches)})
+            return
+        if path == "/api/export.csv":
+            with DB_LOCK, database() as conn:
+                rows = conn.execute("SELECT * FROM matches WHERE lower(battle_type) LIKE '%ranked%' ORDER BY battle_time DESC").fetchall()
+            output = io.StringIO()
+            writer = csv.writer(output)
+            writer.writerow(["mode", "map", "teamA", "teamB", "winner", "date", "battleType", "sourceTag", "matchId"])
+            for row in rows:
+                writer.writerow([
+                    row["mode"], row["map"], "|".join(json.loads(row["team_a_json"])),
+                    "|".join(json.loads(row["team_b_json"])), row["winner"], row["battle_time"],
+                    row["battle_type"], row["source_tag"], row["match_id"],
+                ])
+            data = output.getvalue().encode("utf-8-sig")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", "attachment; filename=brawl-iq-api-matches.csv")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        self._send_json({"error": "Not found."}, 404)
+
+    def do_POST(self) -> None:
+        if not self._safe_host():
+            self._send_json({"error": "Host not allowed."}, 403)
+            return
+        original = urllib.parse.urlparse(self.path)
+        path = original.path
+        if PUBLIC_MODE:
+            if path == BASE_PATH + "/auth/login":
+                ip = self.client_address[0] if self.client_address else "unknown"
+                if _login_limited(ip):
+                    self._send_json({"error": "Too many attempts. Wait 15 minutes and try again."}, 429)
+                    return
+                try:
+                    login_body = self._body()
+                    supplied = str(login_body.get("password") or "")
+                    if not hmac.compare_digest(supplied.encode("utf-8"), ACCESS_PASSWORD.encode("utf-8")):
+                        _record_login_failure(ip)
+                        self._send_json({"error": "Incorrect password. Try again."}, 401)
+                        return
+                    _clear_login_failures(ip)
+                    token = _make_session()
+                    secure = "; Secure" if (self.headers.get("X-Forwarded-Proto", "https").lower() == "https") else ""
+                    cookie = f"{SESSION_COOKIE}={token}; Path={BASE_PATH}/; Max-Age={SESSION_SECONDS}; HttpOnly; SameSite=Strict{secure}"
+                    self._send_json({"ok": True}, 200, {"Set-Cookie": cookie})
+                except ValueError as exc:
+                    self._send_json({"error": str(exc)}, 400)
+                return
+            if path == BASE_PATH + "/auth/logout":
+                if not self._is_logged_in():
+                    self._send_json({"error": "Not authenticated."}, 401)
+                    return
+                cookie = f"{SESSION_COOKIE}=; Path={BASE_PATH}/; Max-Age=0; HttpOnly; SameSite=Strict; Secure"
+                self._send_json({"ok": True}, 200, {"Set-Cookie": cookie})
+                return
+            api_prefix = BASE_PATH + "/api/"
+            if not path.startswith(api_prefix):
+                self._send_json({"error": "Not found."}, 404)
+                return
+            if not self._is_logged_in():
+                self._send_json({"error": "Enter the BRAWL IQ access password first."}, 401)
+                return
+            self.path = path[len(BASE_PATH):] + ("?" + original.query if original.query else "")
+            path = urllib.parse.urlparse(self.path).path
+        try:
+            body = self._body()
+            if path == "/api/update/config":
+                repository = str(body.get("repository") or "").strip()
+                branch = str(body.get("branch") or "main").strip() or "main"
+                if repository and not re.fullmatch(r"[A-Za-z0-9_.-]{1,39}/[A-Za-z0-9_.-]{1,100}", repository):
+                    raise ValueError("Enter the repository as owner/repository, for example greenminion/brawl-iq.")
+                if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", branch):
+                    raise ValueError("Branch name contains unsupported characters.")
+                cfg = {"repository": repository, "branch": branch, "manifest_path": "updates/manifest.json"}
+                UPDATE_CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+                self._send_json({"ok": True, "configured": bool(repository), "message": "Update source saved." if repository else "Update source cleared."})
+                return
+            if path == "/api/update/apply":
+                from updater import check_for_updates
+                status = check_for_updates()
+                if not status.get("available"):
+                    self._send_json({"error": "BRAWL IQ is already up to date."}, 409)
+                    return
+                log_path = DATA_DIR / "brawl_iq_updater.log"
+                log_handle = log_path.open("a", encoding="utf-8")
+                try:
+                    subprocess.Popen(
+                        [sys.executable, str(ROOT / "updater.py"), "--apply-and-restart", "--parent-pid", str(os.getpid())],
+                        cwd=str(ROOT), env=os.environ.copy(), stdin=subprocess.DEVNULL,
+                        stdout=log_handle, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True,
+                    )
+                finally:
+                    log_handle.close()
+                self._send_json({"ok": True, "message": f"Installing BRAWL IQ {status.get('latestVersion')} and restarting."}, 202)
+                def stop_for_update(server_obj):
+                    time.sleep(1.0)
+                    server_obj.shutdown()
+                threading.Thread(target=stop_for_update, args=(self.server,), daemon=True).start()
+                return
+            if path == "/api/config/key":
+                if PUBLIC_MODE or os.environ.get("SUPERCELL_API_KEY"):
+                    raise ApiError("The Supercell API key is managed securely by the site owner in hosting settings.", 403)
+                key = str(body.get("apiKey") or "").strip()
+                if not key or len(key) < 12:
+                    raise ValueError("Paste the API key from your Supercell developer account.")
+                # Validate the key before persisting it. The call is made from this Mac,
+                # so the key's allowed IP needs to match this network's public IP.
+                official_get("/brawlers", key)
+                config = load_config()
+                config["api_key"] = key
+                config.setdefault("auto_sync", True)
+                config.setdefault("sync_interval_minutes", DEFAULT_INTERVAL_MINUTES)
+                save_config(config)
+                self._send_json({"ok": True, "message": "API key verified and saved securely on this computer."})
+                return
+            if path == "/api/players":
+                api_key = self._require_key()
+                tag = normalized_tag(str(body.get("tag") or ""))
+                encoded_tag = urllib.parse.quote("#" + tag, safe="")
+                profile = official_get(f"/players/{encoded_tag}", api_key)
+                name = str(profile.get("name") or tag)
+                trophies = profile.get("trophies")
+                highest = profile.get("highestTrophies")
+                with DB_LOCK, database() as conn:
+                    conn.execute(
+                        """INSERT INTO tracked_players(tag,name,trophies,highest_trophies,added_at,discovery_depth,is_seed)
+                           VALUES(?,?,?,?,?,0,0)
+                           ON CONFLICT(tag) DO UPDATE SET name=excluded.name,trophies=excluded.trophies,
+                           highest_trophies=excluded.highest_trophies""",
+                        (tag, name, trophies, highest, utc_now()),
+                    )
+                sync_result = None
+                try:
+                    sync_result = sync_player_data(tag, api_key)
+                except ApiError as exc:
+                    with DB_LOCK, database() as conn:
+                        conn.execute("UPDATE tracked_players SET last_error=? WHERE tag=?", (str(exc), tag))
+                self._send_json({"ok": True, "player": {"tag": tag, "name": name, "trophies": trophies}, "sync": sync_result, "message": f"Added {name}. This player will also help discover other players through ranked matches."})
+                return
+            player_sync = re.fullmatch(r"/api/players/([A-Za-z0-9#]+)/sync", path)
+            if player_sync:
+                tag = normalized_tag(player_sync.group(1))
+                api_key = self._require_key()
+                if not SYNC_LOCK.acquire(blocking=False):
+                    self._send_json({"error": "A sync is already running."}, 409)
+                    return
+                try:
+                    with SYNC_STATE_LOCK:
+                        SYNC_STATE.update({"running": True, "startedAt": utc_now(), "finishedAt": None, "currentPlayer": tag, "playersDone": 0, "playersTotal": 1, "newMatches": 0, "scanned": 0, "lastMessage": f"Syncing #{tag}…"})
+                    result = sync_player_data(tag, api_key)
+                    with SYNC_STATE_LOCK:
+                        SYNC_STATE.update({"running": False, "finishedAt": utc_now(), "currentPlayer": None, "playersDone": 1, "newMatches": result["newMatches"], "scanned": result["scanned"], "lastMessage": f"Sync complete for #{tag}: {result['newMatches']} new matches."})
+                    self._send_json({"ok": True, **result})
+                except ApiError as exc:
+                    with DB_LOCK, database() as conn:
+                        conn.execute("UPDATE tracked_players SET last_error=? WHERE tag=?", (str(exc), tag))
+                    with SYNC_STATE_LOCK:
+                        SYNC_STATE.update({"running": False, "finishedAt": utc_now(), "currentPlayer": None, "lastMessage": str(exc)})
+                    raise
+                except Exception as exc:
+                    with SYNC_STATE_LOCK:
+                        SYNC_STATE.update({"running": False, "finishedAt": utc_now(), "currentPlayer": None, "lastMessage": f"Sync failed: {exc}"})
+                    raise
+                finally:
+                    SYNC_LOCK.release()
+                return
+            if path in ("/api/sync", "/api/crawl/start"):
+                if not self._require_key():
+                    raise ApiError("Add your Supercell API key first.", 400)
+                if not launch_crawl():
+                    self._send_json({"ok": True, "started": False, "message": "A crawl is already running."}, 409)
+                else:
+                    self._send_json({"ok": True, "started": True, "message": "Ranked leaderboard crawl started. Players are discovered automatically from match logs."}, 202)
+                return
+            if path == "/api/settings":
+                config = load_config()
+                interval = int(body.get("syncIntervalMinutes", config.get("sync_interval_minutes", DEFAULT_INTERVAL_MINUTES)))
+                interval = max(15, min(interval, 240))
+                config["auto_sync"] = bool(body.get("autoSync", True))
+                config["sync_interval_minutes"] = interval
+                if isinstance(body.get("seedRegions"), list):
+                    allowed = {"global", "US", "GB", "CA", "AU", "BR", "JP", "KR", "DE", "FR", "ES", "IT"}
+                    regions = []
+                    for item in body["seedRegions"]:
+                        value = str(item).strip()
+                        value = "global" if value.lower() == "global" else value.upper()
+                        if value in allowed and value not in regions:
+                            regions.append(value)
+                    new_regions = regions or ["global"]
+                    if new_regions != config.get("seed_regions", CRAWL_REGIONS):
+                        # Re-seed promptly when the user changes regions instead of waiting 24 hours.
+                        config.pop("last_leaderboard_seed_at", None)
+                    config["seed_regions"] = new_regions
+                save_config(config)
+                self._send_json({"ok": True, "autoSync": config["auto_sync"], "syncIntervalMinutes": interval, "seedRegions": config.get("seed_regions", CRAWL_REGIONS)})
+                return
+            self._send_json({"error": "Not found."}, 404)
+        except ApiError as exc:
+            self._send_json({"error": str(exc)}, exc.status)
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+        except Exception as exc:
+            self._send_json({"error": f"Unexpected local collector error: {exc}"}, 500)
+
+    def do_DELETE(self) -> None:
+        if not self._safe_host():
+            self._send_json({"error": "Host not allowed."}, 403)
+            return
+        original = urllib.parse.urlparse(self.path)
+        path = original.path
+        if PUBLIC_MODE:
+            api_prefix = BASE_PATH + "/api/"
+            if not path.startswith(api_prefix):
+                self._send_json({"error": "Not found."}, 404)
+                return
+            if not self._is_logged_in():
+                self._send_json({"error": "Enter the BRAWL IQ access password first."}, 401)
+                return
+            self.path = path[len(BASE_PATH):] + ("?" + original.query if original.query else "")
+            path = urllib.parse.urlparse(self.path).path
+        match = re.fullmatch(r"/api/players/([A-Za-z0-9#]+)", path)
+        if not match:
+            self._send_json({"error": "Not found."}, 404)
+            return
+        try:
+            tag = normalized_tag(match.group(1))
+            with DB_LOCK, database() as conn:
+                conn.execute("DELETE FROM tracked_players WHERE tag=?", (tag,))
+            self._send_json({"ok": True, "tag": tag})
+        except ValueError as exc:
+            self._send_json({"error": str(exc)}, 400)
+
+
+def main() -> None:
+    init_db()
+    worker = threading.Thread(target=auto_sync_worker, daemon=True)
+    worker.start()
+    httpd = ThreadingHTTPServer((HOST, PORT), Handler)
+    if PUBLIC_MODE:
+        print("\nBRAWL IQ hosted server is running.")
+        print(f"Private invite path: {BASE_PATH}/")
+        print("Access password is required after the invite link.")
+        print(f"Persistent data directory: {DATA_DIR}\n")
+    else:
+        print("\nBRAWL IQ local collector is running.")
+        print(f"Open http://{HOST}:{PORT} in your browser.")
+        print("Keep this Terminal window open while automatic collection is running.")
+        print("Your API key and match database stay in this brawl_iq folder.\n")
+        threading.Timer(1.0, lambda: webbrowser.open(f"http://{HOST}:{PORT}")).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopping BRAWL IQ collector…")
+    finally:
+        httpd.server_close()
+
+
+if __name__ == "__main__":
+    main()
