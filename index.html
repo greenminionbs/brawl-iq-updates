@@ -1477,6 +1477,10 @@
   // Local tracked matches can inform composition context, but never qualify usage or map evidence.
   const MIN_COMPETITIVE_USAGE_PCT = 1.5;
   const MIN_RISKY_USAGE_PCT = 1.0;
+  // Best Picks can use a clearly-labelled same-mode fallback when exact-map
+  // coverage is sparse. Keep a 1.0% competitive usage floor to avoid obscure,
+  // tiny-sample picks while still returning three useful choices in each mode.
+  const MIN_BEST_PICK_USAGE_PCT = 1.0;
   const MIN_MAP_PICK_RATE_PCT = 1.0;
   const MIN_MAP_PRO_APPEARANCES = 10;
   function competitiveUsagePct(meta,mapMeta){
@@ -1496,6 +1500,40 @@
     if(!mapMeta?.hasData || !Number.isFinite(Number(mapMeta.winRate))) return false;
     if(mapMeta.importedSnapshot) return mapMeta.hasWinData!==false && Number(mapMeta.played)>=MIN_MAP_PRO_APPEARANCES;
     return !!meta?.hasData;
+  }
+  function buildBestPickCandidates(ranked){
+    return ranked.map(x=>{
+      const meta=x.meta||{}, mapMeta=x.mapMeta||{};
+      // For an imported exact-map snapshot, use that map's own pick rate. If
+      // the Brawler is absent from the map snapshot, use selected-mode data as
+      // a labelled fallback rather than silently treating it as map evidence.
+      const mapUsage=mapMeta.importedSnapshot
+        ? (mapMeta.hasData ? Number(mapMeta.pickRate)||0 : 0)
+        : (Number(x.usagePct)||Number(meta.pickRate)||0);
+      const modeUsage=meta.hasData ? Number(meta.pickRate)||0 : 0;
+      const exactMapEvidence=!!x.mapEvidence && x.winPct!==null && Number.isFinite(Number(x.winPct)) && mapUsage>=MIN_BEST_PICK_USAGE_PCT;
+      const modeEvidence=!!meta.hasData && Number.isFinite(Number(meta.winRate)) && modeUsage>=MIN_BEST_PICK_USAGE_PCT && Number(meta.reliability||0)>=.4;
+      if(!exactMapEvidence&&!modeEvidence) return null;
+      const usesMapEvidence=exactMapEvidence;
+      const bestUsagePct=usesMapEvidence?mapUsage:modeUsage;
+      const bestWinPct=usesMapEvidence?Number(x.winPct):Number(meta.winRate);
+      const reliability=usesMapEvidence&&mapMeta.importedSnapshot
+        ? clamp((Number(mapMeta.played)||0)/(Number(mapMeta.played||0)+20),.25,1)
+        : Math.max(.25,Number(meta.reliability)||.4);
+      const adjustedWin=50+(bestWinPct-50)*reliability;
+      const usageSignal=clamp(Math.log1p(bestUsagePct)/Math.log1p(12),0,1);
+      const winSignal=clamp((adjustedWin-48)/14,0,1);
+      const bestPickScore=usageSignal*48+winSignal*35+clamp(Number(x.score)||0,0,100)*.17+(usesMapEvidence?5:0);
+      let bestEvidenceLabel;
+      if(usesMapEvidence&&mapMeta.importedSnapshot){
+        bestEvidenceLabel=`EXACT MAP · ${bestUsagePct.toFixed(1)}% Pro pick · ${bestWinPct.toFixed(1)}% map WR · ${Number(mapMeta.played)||0} appearances`;
+      }else if(usesMapEvidence){
+        bestEvidenceLabel=`EXACT-MAP RANKING #${mapMeta.rank||'—'} · ${bestWinPct.toFixed(1)}% map WR · ${bestUsagePct.toFixed(1)}% selected-mode pick rate`;
+      }else{
+        bestEvidenceLabel=`MODE FALLBACK · ${bestUsagePct.toFixed(1)}% ${safe(state.selectedMode)} pick rate · ${bestWinPct.toFixed(1)}% mode WR · no qualified exact-map sample`;
+      }
+      return {...x,bestUsagePct,bestWinPct,bestEvidenceLabel,bestPickScore,usesMapEvidence};
+    }).filter(Boolean).sort((a,b)=>Number(b.usesMapEvidence)-Number(a.usesMapEvidence)||b.bestPickScore-a.bestPickScore||b.bestUsagePct-a.bestUsagePct||a.b.name.localeCompare(b.b.name));
   }
   function renderBanRecommendations(records=prepareEvidenceRecords()){
     const el=$('banRecommendations');if(!el)return;
@@ -1992,7 +2030,7 @@
     const nextPickNumber=Math.min(6,state.pickHistory.length+1);
     const pickProfile=draftPickProfile(nextPickNumber);
     $('recIntro').textContent=pickPhaseOpen?`${focusLabel} · PICK ${nextPickNumber}/6 · ${map} · ${mode} · ${allyCount} teammate picks · ${enemies} revealed enemy picks${rosterLabel}${!bansComplete?` · ${state.bans.length}/6 bans entered`:''}`:`BAN PHASE · ${state.bans.length}/6 bans entered · switch to PICK PHASE whenever you are ready`;
-    const strategyNote=$('pickStrategyNote');if(strategyNote)strategyNote.textContent=pickPhaseOpen?'Three safe picks prioritize established competitive usage and win rate. Two risky picks highlight strong map or matchup upside. Recommendations update as more bans are added.':'Pick suggestions stay hidden while you are in BAN PHASE. Switch to PICK PHASE whenever you want to start selecting.';
+    const strategyNote=$('pickStrategyNote');if(strategyNote)strategyNote.textContent=pickPhaseOpen?'Three Best Picks prioritize exact-map evidence, then fall back to selected-mode Masters–Pro data (minimum 1.0% usage). Two risky picks highlight additional map or matchup upside. Recommendations update as bans and picks change.':'Pick suggestions stay hidden while you are in BAN PHASE. Switch to PICK PHASE whenever you want to start selecting.';
     renderBrawlerPicker(records);
     if(!pickPhaseOpen){
       $('recommendationList').innerHTML='<div class="empty-state">You are in BAN PHASE. Switch to PICK PHASE whenever you want to start selecting; your picks and bans will be kept.</div>';
@@ -2017,9 +2055,11 @@
       const riskyEvidence=mapUpside||publicUpside;
       return {...x,usagePct:usage,winPct:win,adjustedWin,safeScore,matchupUpside,riskyEvidence,mapEvidence};
     });
-    // Safe options must be genuine Masters-to-Pro map candidates, with mode usage >=1.5%.
-    const safePicks=ranked.filter(x=>x.mapEvidence&&x.usagePct>=MIN_COMPETITIVE_USAGE_PCT&&x.winPct!==null)
-      .sort((a,b)=>b.safeScore-a.safeScore).slice(0,3);
+    // Always rank three Best Picks when at least three eligible Brawlers have
+    // >=1.0% selected-mode or exact-map competitive usage. Prefer exact-map
+    // evidence; fill remaining slots from the selected-mode Masters–Pro sample
+    // and label those entries as mode fallbacks. Never use sub-1.0% filler.
+    const safePicks=buildBestPickCandidates(ranked).slice(0,3);
     const safeIds=new Set(safePicks.map(x=>String(x.b.id)));
     // Risky options need >=1.0% competitive usage plus exact-map upside or supported counters.
     const riskyPicks=ranked.filter(x=>!safeIds.has(String(x.b.id))&&x.usagePct>=MIN_RISKY_USAGE_PCT&&x.riskyEvidence&&(x.mapEvidence&&Number(x.mapMeta.winRate)>=55||x.publicMatchups?.some(m=>m.outcome==='beats'&&m.confidence>=.50)))
@@ -2038,18 +2078,21 @@
     }else{
       // Rebuild with explicit group headings so the two recommendation types are visually distinct.
       const renderGroup=(items,label,desc)=>items.length?`<div class="panel-kicker" style="margin:10px 0 8px;font-weight:900">${label} <span style="font-weight:500">· ${desc}</span></div>${items.map(x=>{
-        const mapText=x.mapMeta.source==='Imported Pro snapshot'?`${x.mapMeta.pickRate.toFixed(1)}% exact-map Pro pick · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% map WR'}`:`Masters–Pro map #${x.mapMeta.rank} · ${Number(x.mapMeta.winRate).toFixed(1)}% exact-map WR`;
+        const isBestGroup=label==='BEST PICKS';
+        const mapText=isBestGroup?x.bestEvidenceLabel:(x.mapMeta.source==='Imported Pro snapshot'?`${x.mapMeta.pickRate.toFixed(1)}% exact-map Pro pick · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% map WR'}`:`Masters–Pro map #${x.mapMeta.rank} · ${Number(x.mapMeta.winRate).toFixed(1)}% exact-map WR`);
+        const shownUsage=isBestGroup?x.bestUsagePct:x.usagePct;
+        const shownWin=isBestGroup?x.bestWinPct:x.winPct;
         const matchup=(x.publicMatchups||[]).filter(m=>m.outcome==='beats').map(m=>`Strong published matchup into ${m.enemy}`).join(' · ');
-        return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt=""><div><div class="rec-rank">${label} ${x.groupRank}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(mapText)} · ${x.usagePct.toFixed(1)}% usage · ${x.winPct===null?'WR n/a':x.winPct.toFixed(1)+'% WR'}</div><div class="rec-meta-line">Draft fit ${x.score}/100${matchup?' · '+safe(matchup):''}</div><div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button></div><details><summary>Why this pick?</summary><div class="rec-reasons">${[['Map performance',x.mapSignal],['Competitive win rate',x.metaSignal],['Pick frequency',x.popularitySignal],['Team synergy',x.synergySignal],['Composition fit',x.compositionSignal],['Revealed matchup',x.counter]].map(([k,v])=>`<span>${safe(k)}<b>${v}/100</b></span>`).join('')}</div></details></div></div>`;
+        return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt=""><div><div class="rec-rank">${label} ${x.groupRank}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(mapText)} · ${shownUsage.toFixed(1)}% usage · ${shownWin===null?'WR n/a':shownWin.toFixed(1)+'% WR'}</div><div class="rec-meta-line">Draft fit ${x.score}/100${matchup?' · '+safe(matchup):''}</div><div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button></div><details><summary>Why this pick?</summary><div class="rec-reasons">${[['Map performance',x.mapSignal],['Competitive win rate',x.metaSignal],['Pick frequency',x.popularitySignal],['Team synergy',x.synergySignal],['Composition fit',x.compositionSignal],['Revealed matchup',x.counter]].map(([k,v])=>`<span>${safe(k)}<b>${v}/100</b></span>`).join('')}</div></details></div></div>`;
       }).join('')}`:'';
-      $('recommendationList').innerHTML=renderGroup(safePicks,'SAFE PICKS','up to 3 proven options · at least 1.5% Masters–Pro mode usage + exact-map win-rate evidence')+renderGroup(riskyPicks,'RISKY PICKS','up to 2 evidence-backed options · at least 1.0% Masters–Pro usage + 55%+ exact-map WR or published map-counter evidence')||'<div class="empty-state">Not enough reliable evidence for recommendations.</div>';
+      $('recommendationList').innerHTML=renderGroup(safePicks,'BEST PICKS','3 strongest available · exact-map evidence first, then selected-mode Masters–Pro fallback · minimum 1.0% usage')+renderGroup(riskyPicks,'RISKY PICKS','up to 2 additional evidence-backed options · at least 1.0% Masters–Pro usage + map or matchup upside')||'<div class="empty-state">No eligible Brawlers remain. Three picks require at least three unbanned, unpicked candidates with competitive usage of 1.0% or higher.</div>';
     }
     renderEnemyMatchupReport(records);renderBanRecommendations(records);renderMatchIntelligence(records,map,mode);
     const top=safePicks?.[0]||riskyPicks?.[0];
     if(top){
       const warnings=focusSide?compositionWarnings(state[focusSide],state[focusSide==='blue'?'red':'blue'],mode):[];
-      $('draftBreakdown').innerHTML=`<b>Top safe pick: ${safe(top.b.name)}</b><div>• Usage: <b>${top.usagePct.toFixed(1)}%</b></div><div>• Win rate: <b>${top.winPct===null?'N/A':top.winPct.toFixed(1)+'%'}</b></div><div>• Draft fit: <b>${top.score}/100</b></div>${warnings.map(x=>`<div>• ${safe(x)}</div>`).join('')}`;
-    }else $('draftBreakdown').innerHTML='<b>Limited sample</b><div>No safe pick meets the minimum usage and win-rate evidence threshold.</div>';
+      $('draftBreakdown').innerHTML=`<b>Top best pick: ${safe(top.b.name)}</b><div>• Usage: <b>${Number(top.bestUsagePct??top.usagePct??0).toFixed(1)}%</b></div><div>• Win rate: <b>${(top.bestWinPct??top.winPct)===null?'N/A':Number(top.bestWinPct??top.winPct).toFixed(1)+'%'}</b></div><div>• Draft fit: <b>${top.score}/100</b></div>${warnings.map(x=>`<div>• ${safe(x)}</div>`).join('')}`;
+    }else $('draftBreakdown').innerHTML='<b>Limited competitive sample</b><div>There are not enough eligible candidates with at least 1.0% selected-mode or exact-map usage. BRAWL IQ will not fill the list with obscure picks.</div>';
   }
 
   $('recommendationList').addEventListener('click',e=>{

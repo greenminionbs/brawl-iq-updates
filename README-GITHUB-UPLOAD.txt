@@ -61,3 +61,11 @@ ROSTER SEARCH + MIRRORED BAN CORRECTION
 - Search input filters only the roster while typing; it skips map-stat aggregation and per-Brawler Pro metadata calculations. This does not change recommendation scoring or analysis depth.
 - In BAN PHASE, a Brawler banned by the opposing team remains visible and can be selected to record the other team's ban. The same team cannot ban the same Brawler twice, and a picked Brawler cannot be banned.
 - Mirrored bans are shown in both team ban groups with a BOTH marker. Each team's ban can be removed independently, and Undo last continues to use chronological entry history.
+
+
+THREE BEST PICKS UPDATE
+- The Draft Best Picks panel now fills three positions from exact-map Masters–Pro evidence first, then selected-mode Masters–Pro evidence if exact-map evidence is sparse.
+- Mode-level fallback cards are explicitly labelled MODE FALLBACK; they are not presented as exact-map proof.
+- Minimum competitive usage for this fallback path is 1.0%. Brawlers below 1.0% are never used as filler.
+- If fewer than three eligible unbanned/unpicked candidates remain (for example, in account-restricted mode), BRAWL IQ explains the limitation rather than inventing recommendations.
+- Risky Picks remain a separate additional section. Ban strategy, opponent threats, future-counter analysis and all recommendation scoring remain intact.
