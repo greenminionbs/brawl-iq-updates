@@ -1,10 +1,10 @@
 {
-  "version": "ALPHA-GREENMINION-20261130-FLEX-BAN-PICK",
-  "notes": "Alpha update: draft phases are now user-switchable. You can alternate between Ban Phase and Pick Phase at any time without losing entries. Pick recommendations unlock when you switch into Pick Phase and update as further bans are recorded. The established 1-2-2-1-1-2 pick order is preserved, each team still has three ban slots, the ban side automatically switches after three bans, and completing all six bans while in Ban Phase still opens Pick Phase. A Brawler already picked cannot be banned; banned or picked Brawlers cannot be selected again. Undo last entry now follows actual chronological entry order across mixed bans and picks. Existing first-pick/second-pick strategy, opponent threats, build explanations, alphabetical roster, Greenminion branding, and local data preservation remain unchanged. Local database, API credentials, launcher, player roster, match history and Corestats snapshots are not part of this update.",
+  "version": "ALPHA-GREENMINION-20261130-INSTANT-MODE-ANALYSIS",
+  "notes": "Alpha performance correction based on the flexible ban/pick draft release. Selecting a mode now updates the mode indicator and map options immediately, then refreshes draft intelligence on the next animation frame. The mode-change handler no longer runs the unrelated full Maps-page renderer or repeats the picker/ban renderer. Prepared evidence records are cached until match data changes. Lossless indexes by Brawler, opposing pair, mode, and map/mode replace repeated full-history scans; candidate baselines, pair evidence, exact-team evidence, map statistics, and imported Corestats snapshot rankings are memoized for the current evidence set. No candidate shortlist caps, sample thresholds, scoring weights, or future-counter analysis were reduced. The full recommendation candidate set and future-counter simulation remain enabled. The Maps page still renders fully when opened. Flexible Ban/Pick phase switching, rapid name entry, Greenminion branding, all existing recommendation logic, and local data preservation remain unchanged.",
   "files": {
-    "index.html": "871f111fd4347b223e212550a2c02a7dabac4d2861e6d21c97075b894714bb01",
+    "index.html": "a6dd25318d7795a68448fa98d2bd2fc15739b2a8feb39748fe3f10cc69c17c55",
     "server.py": "d2bb305013d4ae4e6b549ee7a356b9c8cba1283c3284a7829e7661391a195fab",
     "updater.py": "ce8a11e41251ed7b6f1157135b8fccbb687558a505414b5ebc2ee43d568f1d5a",
-    "VERSION": "cee5a66a03515fef8c5805264c457671ef6c71d91a4dd353354c5693f4dfd79c"
+    "VERSION": "44d6a89a18b41065b21f8e71b83087660654a17210069ea928f5580d6d91d35c"
   }
 }
