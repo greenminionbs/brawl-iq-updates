@@ -1,10 +1,10 @@
 {
-  "version": "ALPHA-GREENMINION-20261130-BRAND2",
-  "notes": "Alpha release: BRAWL IQ is branded DRAFT INTELLIGENCE \u00b7 GREENMINION. The Draft Lab keeps the board-first layout with bans and picks beneath the board and the Brawler roster in the side rail. Brawler profiles include observed matchups, supported competitive modes/maps, and available Buffie references; dynamic ability values are labelled rather than guessed. Map cards target three recommendations using exact-map results first and clearly labelled mode-level fallbacks when exact-map evidence is insufficient. Stats tables are searchable and sortable. Recent Verified Matches and the separate Match History page are removed while underlying Ranked match data remains. The roster search placeholder is Search Brawler.",
+  "version": "ALPHA-GREENMINION-20261130-ROSTER-AZ",
+  "notes": "Alpha release: BRAWL IQ is branded DRAFT INTELLIGENCE \u00b7 GREENMINION. The Draft Lab keeps the board-first layout with bans and picks beneath the board and the Brawler roster in the side rail. Brawler profiles include observed matchups, supported competitive modes/maps, and available Buffie references; dynamic ability values are labelled rather than guessed. Map cards target three recommendations using exact-map results first and clearly labelled mode-level fallbacks when exact-map evidence is insufficient. Stats tables are searchable and sortable. Recent Verified Matches and the separate Match History page are removed while underlying Ranked match data remains. The roster search placeholder is Search Brawler. Draft Brawler selection has no sort control and always displays names alphabetically A\u2013Z; search and class filters preserve that order.",
   "files": {
-    "index.html": "a0b4e6e14bafb645277918b379912b348fbaacf38d6aafc5e9591940462b921f",
+    "index.html": "568fba3cac6f8ecc2d5ea7745c9af4330e02936359bbdae77268342b0b30f20f",
     "server.py": "d2bb305013d4ae4e6b549ee7a356b9c8cba1283c3284a7829e7661391a195fab",
     "updater.py": "ce8a11e41251ed7b6f1157135b8fccbb687558a505414b5ebc2ee43d568f1d5a",
-    "VERSION": "84386d50646beed7d5d6626bc052720a5084a0d025dfedb115aebccefbdb1a1d"
+    "VERSION": "4587c57beec50ccf80bd9f29ffc9b35d1520686e58a2253315daf2dfee07d48a"
   }
 }
