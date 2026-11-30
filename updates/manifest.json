@@ -1,10 +1,10 @@
 {
-  "version": "ALPHA-GREENMINION-20261130-ROSTER-AZ",
-  "notes": "Alpha release: BRAWL IQ is branded DRAFT INTELLIGENCE \u00b7 GREENMINION. The Draft Lab keeps the board-first layout with bans and picks beneath the board and the Brawler roster in the side rail. Brawler profiles include observed matchups, supported competitive modes/maps, and available Buffie references; dynamic ability values are labelled rather than guessed. Map cards target three recommendations using exact-map results first and clearly labelled mode-level fallbacks when exact-map evidence is insufficient. Stats tables are searchable and sortable. Recent Verified Matches and the separate Match History page are removed while underlying Ranked match data remains. The roster search placeholder is Search Brawler. Draft Brawler selection has no sort control and always displays names alphabetically A\u2013Z; search and class filters preserve that order.",
+  "version": "ALPHA-GREENMINION-20261130-DRAFT-STRATEGY-BUILD-INTEL",
+  "notes": "Alpha update: public branding remains DRAFT INTELLIGENCE \u00b7 GREENMINION. The Draft Lab keeps its board-first layout, alphabetical Brawler rail, and the existing draft recommendations. Ban intelligence now has distinct first-pick and second-pick strategies: protect your projected opener by targeting evidence-backed counters when picking first, or deny the opponent's projected opener when picking second. The Opponent Threat panel shows the three strongest eligible enemy replies, scored at the opponent's projected pick position against the revealed blue composition, with map/mode evidence and supported matchup notes. Recommended builds now explain selected Gadget and Star Power functions, display the November 23 competitive option-rate comparison where available, explain the effect and tactical use of each gear priority, and distinguish individual gear rankings from a tested two-gear combination. Search, roster A\u2013Z order, map recommendations, Stats, and local data preservation remain unchanged. Local database, API credentials, launcher, player roster, match history and Corestats snapshots are not part of this update.",
   "files": {
-    "index.html": "568fba3cac6f8ecc2d5ea7745c9af4330e02936359bbdae77268342b0b30f20f",
+    "index.html": "17af49e95c5d9f5422543752bb77f625ca56311f4a6e4cead82029377ca563c0",
     "server.py": "d2bb305013d4ae4e6b549ee7a356b9c8cba1283c3284a7829e7661391a195fab",
     "updater.py": "ce8a11e41251ed7b6f1157135b8fccbb687558a505414b5ebc2ee43d568f1d5a",
-    "VERSION": "4587c57beec50ccf80bd9f29ffc9b35d1520686e58a2253315daf2dfee07d48a"
+    "VERSION": "603bf238096188a7391a909ff859593e0c2f388b04168850ffaec584e447e0d1"
   }
 }
