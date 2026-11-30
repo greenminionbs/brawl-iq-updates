@@ -29,7 +29,7 @@ RAPID DRAFT ENTRY UPDATE
 - Ban Phase and Pick Phase are independent manual modes. Switch between them at any time; picks do not require six completed bans. Already-entered bans and picks remain on the board when switching.
 - Pick recommendations unlock as soon as Pick Phase is selected and update as more bans are added.
 - Ban entry automatically switches to the other team after three bans for the current side. Picks keep the configured 1-2-2-1-1-2 order regardless of when bans are entered.
-- A Brawler already picked cannot be banned; banned or picked Brawlers cannot be selected again.
+- A picked Brawler cannot be banned. Each team can ban a Brawler once; if both teams ban the same Brawler, both bans are shown separately as a mirrored ban. A banned Brawler cannot be picked.
 - Undo last entry follows the actual chronological order across mixed bans and picks. Ctrl/Cmd+Z also undoes the latest entry when focus is outside an input/select.
 
 RAPID DRAFT ENTRY — LIVE MATCH WORKFLOW
@@ -38,7 +38,7 @@ RAPID DRAFT ENTRY — LIVE MATCH WORKFLOW
 3. Switch between BAN PHASE and PICK PHASE whenever the live draft calls for it. The app keeps every valid entry when you switch.
 4. In BAN PHASE, choose the active ban side. The app automatically switches to the other team after three bans for the current side. You can return to an unfinished side if necessary.
 5. In PICK PHASE, the app assigns each pick automatically using the configured 1-2-2-1-1-2 sequence. Do not manually switch pick teams.
-6. A Brawler cannot be both picked and banned, and cannot be selected more than once.
+6. A picked Brawler cannot be banned. Each team may record the same Brawler as a ban once; mirrored bans appear under both teams. Banned Brawlers cannot be picked.
 7. Pick recommendations appear as soon as PICK PHASE is selected. They use the bans recorded so far and refresh whenever more bans or picks are entered.
 8. To enter quickly, click a Brawler tile, or type the Brawler's full name in the search box and press Enter. The search clears and stays focused after a successful typed entry.
 9. Undo last entry (or Ctrl/Cmd+Z outside form fields) reverses the most recent ban or pick in actual entry order, even when you have switched phases several times.
@@ -53,4 +53,11 @@ MODE-SELECTION RESPONSIVENESS CORRECTION
 - Prepared match evidence is reused until the underlying API/local match arrays or their lengths change. Lossless indexes by Brawler, opposing Brawler pair, mode and map/mode replace repeated full-history scans. Per-evidence caches reuse candidate baselines, pair evidence, exact-team evidence and map statistics. Imported Corestats snapshot lookup and sorted rankings are cached.
 - These are computation-reuse changes only. No Brawler candidates are removed, no thresholds or scoring weights are changed, and full future-counter simulation remains enabled. The Maps page and complete draft analyses remain available.
 
-This release's internal updater version is ALPHA-GREENMINION-20261130-INSTANT-MODE-ANALYSIS. Public product branding remains “DRAFT INTELLIGENCE · GREENMINION” and the UI continues to label the release simply “ALPHA.”
+This release's internal updater version is ALPHA-GREENMINION-20261130-ROSTER-SEARCH-MIRROR-BAN-FIX. Public product branding remains “DRAFT INTELLIGENCE · GREENMINION” and the UI continues to label the release simply “ALPHA.”
+
+
+ROSTER SEARCH + MIRRORED BAN CORRECTION
+- Search results expand in normal page flow with no nested roster scrollbar. Search results use a responsive compact grid, and a single result displays as a readable horizontal card.
+- Search input filters only the roster while typing; it skips map-stat aggregation and per-Brawler Pro metadata calculations. This does not change recommendation scoring or analysis depth.
+- In BAN PHASE, a Brawler banned by the opposing team remains visible and can be selected to record the other team's ban. The same team cannot ban the same Brawler twice, and a picked Brawler cannot be banned.
+- Mirrored bans are shown in both team ban groups with a BOTH marker. Each team's ban can be removed independently, and Undo last continues to use chronological entry history.

@@ -47,6 +47,7 @@
 /* Draft-ranked picker and enemy threat shortlist */
 .picker-more{display:flex;justify-content:center;margin-top:9px;min-height:28px}
 .brawler-grid{max-height:350px}
+.brawler-grid.search-active{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));align-items:stretch}.brawler-grid.search-active.single-result{grid-template-columns:minmax(0,min(100%,235px));justify-content:start}.brawler-grid.search-active.single-result .brawler-tile{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto auto;gap:2px 9px;align-items:center;text-align:left;padding:9px}.brawler-grid.search-active.single-result .brawler-tile img{grid-row:1/4;width:54px;height:54px;max-width:54px;margin:0}.brawler-grid.search-active.single-result .brawler-tile span,.brawler-grid.search-active.single-result .brawler-tile small{text-align:left;white-space:normal;overflow:visible}.brawler-grid.search-active .brawler-tile{min-height:94px}.brawler-grid.search-active.single-result .brawler-tile{min-height:72px}.brawler-grid.search-active .brawler-tile .tile-sample{font-size:8px;line-height:1.35}.ban-mirror-tag{display:inline-block;margin-left:3px;padding:2px 4px;border-radius:4px;background:rgba(255,204,102,.13);color:#f0cc83;font-size:7px;font-weight:900;letter-spacing:.04em}
 .brawler-tile.top-ranked{border-color:rgba(77,217,245,.30);background:linear-gradient(180deg,rgba(30,66,83,.45),#101b2b)}
 .brawler-tile .tile-meta{font-weight:900;color:#8fe3ee}
 .brawler-tile .rank-mark{background:rgba(77,217,245,.15);border-radius:5px;padding:2px 4px;color:#9beefa}
@@ -1012,7 +1013,7 @@
     state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();updateDraftControls();renderRecommendations();
   });
   $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderRecommendations();$('brawlerSearch')?.focus();});
-  $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBanRecommendations();});
+  $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side===state.side));updateDraftControls();renderDraftBoard();renderBanRecommendations();renderBrawlerPicker();});
   $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
   $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
   $('brawlerSearch').addEventListener('keydown',e=>{
@@ -1039,7 +1040,9 @@
   });
   $('pickerMore').addEventListener('click',e=>{if(e.target.closest('[data-show-all-brawlers]')){state.showAllBrawlers=true;renderBrawlerPicker();}});
   function isBanned(id){return state.bans.some(x=>String(x.id)===String(id));}
-  function isUnavailable(b){return isBanned(b.id)||state.blue.includes(b.id)||state.red.includes(b.id);}
+  function isBannedBySide(id,side){return state.bans.some(x=>String(x.id)===String(id)&&x.side===side);}
+  function isPicked(id){return state.blue.some(x=>String(x)===String(id))||state.red.some(x=>String(x)===String(id));}
+  function isUnavailable(b){return isBanned(b.id)||isPicked(b.id);}
   function pickSequence(){
     const first=state.turn==='first'?'blue':'red',second=first==='blue'?'red':'blue';
     return [first,second,second,first,first,second];
@@ -1087,25 +1090,44 @@
     state.red=state.pickHistory.filter(x=>x.side==='red').map(x=>x.id);
   }
   function renderBrawlerPicker(records=null){
-    const search=$('brawlerSearch');if(!search)return;
-    const q=normalize(search.value);const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';const mode=state.selectedMode||'';
-    const metaRows=mapBrawlerStats(records||prepareEvidenceRecords(),map,mode);const metaByName=new Map(metaRows.map(x=>[normalize(x.name),x]));
+    const search=$('brawlerSearch'),grid=$('brawlerGrid');if(!search||!grid)return;
+    const q=normalize(search.value),searching=!!q;
+    grid.classList.toggle('search-active',searching);
+    const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';const mode=state.selectedMode||'';
+    // Typing is a pure roster filter: avoid rebuilding full map statistics or
+    // evaluating Pro map metadata for every character entered in the search box.
+    const metaRows=searching?[]:mapBrawlerStats(records||prepareEvidenceRecords(),map,mode);
+    const metaByName=new Map(metaRows.map(x=>[normalize(x.name),x]));
     const nextSide=recommendationSide()||'blue';
     const accountRestricted=state.action==='pick'&&state.accountMode==='account'&&nextSide==='blue';
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
-    let list=state.brawlers.filter(b=>!isUnavailable(b)&&(!q||normalize(b.name).includes(q)||normalize(className(b)).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase()))&&(!accountRestricted||ownedP11.has(normalize(b.name))));
-    const rankByName=new Map((state.draftRankings||[]).map(x=>[normalize(x.b.name),x]));
+    const effectiveBanSide=state.bans.filter(x=>x.side===state.side).length>=3?(state.side==='blue'?'red':'blue'):state.side;
+    let list=state.brawlers.filter(b=>{
+      const picked=isPicked(b.id);
+      // A Brawler banned by the other team remains visible and can be mirrored
+      // as a ban. It is unavailable only after this side has also banned it.
+      const unavailableForAction=state.action==='ban'?!picked&&!isBannedBySide(b.id,effectiveBanSide):!isUnavailable(b);
+      return unavailableForAction&&(!q||normalize(b.name).includes(q)||normalize(className(b)).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase()))&&(!accountRestricted||ownedP11.has(normalize(b.name)));
+    });
+    const rankByName=searching?new Map() : new Map((state.draftRankings||[]).map(x=>[normalize(x.b.name),x]));
     // The draft roster is always alphabetical; recommendation ranking stays in the dedicated Best Picks panel.
     list.sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
-    const maxInitial=8;const expand=!!q||state.showAllBrawlers;const displayList=list;const shown=expand?displayList:displayList.slice(0,maxInitial);
-    $('brawlerGrid').innerHTML=shown.map(b=>{
-      const disabled=isUnavailable(b);const banned=isBanned(b.id);const row=metaByName.get(normalize(b.name));const rank=rankByName.get(normalize(b.name));const mapMeta=proMapFor(b.name,map);
-      const pickPhaseOpen=state.action==='pick'||state.bans.length>=6;const usage=pickPhaseOpen&&row?`${row.games} local appearances · ${(row.rate*100).toFixed(0)}% adjusted WR · local frequency only`:'';
-      const scoreText=!pickPhaseOpen?'BAN PHASE':rank?`DRAFT FIT ${rank.score} · PICK ${rank.pickNumber}/6`:mapMeta.hasData?`MAP #${mapMeta.rank} · ${mapMeta.winRate.toFixed(1)}%`:'No map shortlist result';
-      const evidence=!pickPhaseOpen?'':row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% local support`:mapMeta.source==='Imported Pro snapshot'?`Imported Pro snapshot · ${mapMeta.windowDays} days · ${mapMeta.played} picks`:mapMeta.hasData?'Dated Masters–Pro map snapshot':'';
-      return `<button class="brawler-tile ${rank&&rank.rank<=3?'top-ranked':''}" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small><small class="tile-meta">${safe(scoreText)}</small><small class="tile-sample">${safe(usage)}${evidence?' · '+safe(evidence):''}</small>${rank&&rank.rank<=3?`<i class="mini-mark rank-mark">#${rank.rank}</i>`:''}${banned?'<i class="mini-mark">BAN</i>':''}</button>`;
+    const maxInitial=8,expand=searching||state.showAllBrawlers,shown=expand?list:list.slice(0,maxInitial);
+    grid.classList.toggle('single-result',searching&&shown.length===1);
+    grid.innerHTML=shown.map(b=>{
+      const picked=isPicked(b.id),banned=isBanned(b.id),bannedBySide=isBannedBySide(b.id,effectiveBanSide);
+      const mirrorAvailable=state.action==='ban'&&banned&&!bannedBySide&&!picked;
+      const disabled=state.action==='ban'?(picked||bannedBySide):isUnavailable(b);
+      const row=metaByName.get(normalize(b.name)),rank=rankByName.get(normalize(b.name));
+      const mapMeta=searching?null:proMapFor(b.name,map);
+      const pickPhaseOpen=state.action==='pick';
+      const usage=pickPhaseOpen&&row?`${row.games} local appearances · ${(row.rate*100).toFixed(0)}% adjusted WR · local frequency only`:'';
+      const scoreText=searching?(mirrorAvailable?'ALSO BANNED BY OTHER TEAM':state.action==='ban'?'AVAILABLE TO BAN':'AVAILABLE TO PICK'):!pickPhaseOpen?'BAN PHASE':rank?`DRAFT FIT ${rank.score} · PICK ${rank.pickNumber}/6`:mapMeta?.hasData?`MAP #${mapMeta.rank} · ${mapMeta.winRate.toFixed(1)}%`:'No map shortlist result';
+      const evidence=!searching&&pickPhaseOpen?(row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% local support`:mapMeta?.source==='Imported Pro snapshot'?`Imported Pro snapshot · ${mapMeta.windowDays} days · ${mapMeta.played} picks`:mapMeta?.hasData?'Dated Masters–Pro map snapshot':''):'';
+      const banMark=mirrorAvailable?'<i class="mini-mark ban-mirror-tag">MIRROR BAN</i>':banned?'<i class="mini-mark">BAN</i>':'';
+      return `<button class="brawler-tile ${rank&&rank.rank<=3?'top-ranked':''} ${mirrorAvailable?'mirror-ban-available':''}" data-id="${safe(b.id)}" ${disabled?'disabled':''} title="${safe(b.name)}${mirrorAvailable?' — already banned by the other team; click to record your team’s ban':banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small><small class="tile-meta">${safe(scoreText)}</small><small class="tile-sample">${safe(usage)}${evidence?' · '+safe(evidence):''}</small>${rank&&rank.rank<=3?`<i class="mini-mark rank-mark">#${rank.rank}</i>`:''}${banMark}</button>`;
     }).join('')||`<div class="empty-state" style="grid-column:1/-1">${accountRestricted&&!state.accountBrawlers.length?'Load your player tag to filter to Power 11 Brawlers.':'No available Brawlers match this search.'}</div>`;
-    $('pickerMore').innerHTML=!q&&!state.showAllBrawlers&&list.length>shown.length?`<button type="button" class="btn ghost small" data-show-all-brawlers>Show all ${list.length} available Brawlers (A–Z)</button>`:(!q&&state.showAllBrawlers?`<span class="panel-kicker">Showing all ${list.length} available Brawlers alphabetically A–Z.</span>`:'');
+    $('pickerMore').innerHTML=!searching&&!state.showAllBrawlers&&list.length>shown.length?`<button type="button" class="btn ghost small" data-show-all-brawlers>Show all ${list.length} available Brawlers (A–Z)</button>`:(!searching&&state.showAllBrawlers?`<span class="panel-kicker">Showing all ${list.length} available Brawlers alphabetically A–Z.</span>`:'');
   }
   $('brawlerGrid').addEventListener('click',e=>{const tile=e.target.closest('.brawler-tile');if(!tile||tile.disabled)return;const b=state.brawlers.find(x=>String(x.id)===tile.dataset.id);if(b)addToDraft(b);});
   function setBanSide(side){
@@ -1132,17 +1154,18 @@
   }
   function addToDraft(b){
     if(state.action==='ban'){
-      if(isBanned(b.id)){toast(`${b.name} is already banned.`);return;}
-      if(state.blue.includes(b.id)||state.red.includes(b.id)){toast(`${b.name} has already been picked and cannot be banned.`);return;}
       let banSide=state.side;
       let count=state.bans.filter(x=>x.side===banSide).length;
       if(count>=3){banSide=banSide==='blue'?'red':'blue';count=state.bans.filter(x=>x.side===banSide).length;setBanSide(banSide);}
       if(count>=3){toast('Both teams have used all 3 bans.');return;}
       if(state.bans.length>=6){toast('All six ban slots are filled.');return;}
+      if(isBannedBySide(b.id,banSide)){toast(`${b.name} is already banned by ${banSide==='blue'?'your team':'the enemy team'}.`);return;}
+      if(isPicked(b.id)){toast(`${b.name} has already been picked and cannot be banned.`);return;}
+      const mirrored=isBanned(b.id);
       state.bans.push({id:b.id,side:banSide});state.draftEntryHistory.push({type:'ban',id:b.id,side:banSide});
-      if(state.bans.length===6){state.action='pick';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));toast('All six bans entered. Pick phase started automatically.');}
-      else if(count+1===3){setBanSide(banSide==='blue'?'red':'blue');toast(`${b.name} banned. ${banSide==='blue'?'Your team':'Enemy team'} bans complete — now enter the other team's bans.`);}
-      else toast(`${b.name} banned for ${banSide==='blue'?'your':'the enemy'} team.`);
+      if(state.bans.length===6){state.action='pick';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));toast('All six ban slots entered. Pick phase started automatically.');}
+      else if(count+1===3){setBanSide(banSide==='blue'?'red':'blue');toast(`${b.name} banned${mirrored?' by both teams':''}. ${banSide==='blue'?'Your team':'Enemy team'} bans complete — now enter the other team's bans.`);}
+      else toast(mirrored?`${b.name} is now banned by both teams.`:`${b.name} banned for ${banSide==='blue'?'your':'the enemy'} team.`);
     }else{
       let side;
       side=nextPickSide();
@@ -1161,7 +1184,7 @@
   function renderBanList(){
     const groups=['blue','red'].map(side=>{
       const items=state.bans.filter(x=>x.side===side);
-      const chips=items.map(item=>{const b=state.brawlers.find(x=>String(x.id)===String(item.id));return b?`<span class="ban-chip"><img src="${safe(b.imageUrl2||b.imageUrl)}" alt="">${safe(b.name)} <button data-unban="${b.id}" aria-label="Remove ${safe(b.name)} ban" style="border:0;background:none;color:#ff9cac;padding:0 2px">×</button></span>`:''}).join('');
+      const chips=items.map(item=>{const b=state.brawlers.find(x=>String(x.id)===String(item.id));const mirrored=state.bans.some(other=>String(other.id)===String(item.id)&&other.side!==side);return b?`<span class="ban-chip"><img src="${safe(b.imageUrl2||b.imageUrl)}" alt="">${safe(b.name)}${mirrored?'<small class="ban-mirror-tag">BOTH</small>':''} <button data-unban="${safe(b.id)}" data-unban-side="${side}" aria-label="Remove ${safe(b.name)} ban for ${side==='blue'?'your team':'enemy team'}" style="border:0;background:none;color:#ff9cac;padding:0 2px">×</button></span>`:''}).join('');
       const empty=Array.from({length:Math.max(0,3-items.length)},(_,i)=>`<span class="ban-slot-empty">BAN ${items.length+i+1}</span>`).join('');
       return `<div class="ban-team-group"><div class="ban-team-title ${side==='red'?'red':''}">${side==='blue'?'YOUR TEAM':'ENEMY TEAM'} · ${items.length}/3</div><div class="ban-slots">${chips}${empty}</div></div>`;
     }).join('');
@@ -2387,7 +2410,7 @@
   refreshCollector(true);setInterval(()=>refreshCollector(false),12000);
 
   // Draft board event delegation for buttons added during render.
-  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;const removed=state.bans.find(item=>String(item.id)===String(b.dataset.unban));state.bans=state.bans.filter(item=>String(item.id)!==String(b.dataset.unban));if(removed){for(let h=state.draftEntryHistory.length-1;h>=0;h--){const event=state.draftEntryHistory[h];if(event.type==='ban'&&event.side===removed.side&&String(event.id)===String(removed.id)){state.draftEntryHistory.splice(h,1);break;}}}renderDraftBoard();updateDraftControls();renderRecommendations();});
+  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;const side=b.dataset.unbanSide;const index=state.bans.findIndex(item=>String(item.id)===String(b.dataset.unban)&&(!side||item.side===side));if(index<0)return;const removed=state.bans.splice(index,1)[0];for(let h=state.draftEntryHistory.length-1;h>=0;h--){const event=state.draftEntryHistory[h];if(event.type==='ban'&&event.side===removed.side&&String(event.id)===String(removed.id)){state.draftEntryHistory.splice(h,1);break;}}renderDraftBoard();updateDraftControls();renderRecommendations();renderBrawlerPicker();});
   $('banRecommendations').addEventListener('click',e=>{const b=e.target.closest('[data-ban-suggest]');if(!b||b.disabled)return;const candidate=state.brawlers.find(x=>String(x.id)===String(b.dataset.banSuggest));if(!candidate)return;state.action='ban';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));updateDraftControls();addToDraft(candidate);});
   loadMatches();renderDataStats();updateDraftControls();loadGameData();
 })();
