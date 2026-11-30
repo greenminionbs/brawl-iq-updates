@@ -154,6 +154,13 @@
 .build-name{font-size:11px;font-weight:950;margin:1px 0 6px}
 .build-source-tag{display:inline-block;font-size:7px;font-weight:850;letter-spacing:.06em;color:#83e2ed;border:1px solid rgba(77,217,245,.18);border-radius:20px;padding:3px 5px;margin-left:4px;vertical-align:1px}
 .build-line{font-size:8px;color:#a8bbd1;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+.build-why{font-size:9px;color:#a7bbd1;line-height:1.55;margin-top:4px;padding-left:8px;border-left:2px solid rgba(77,217,245,.22)}
+.build-loadout-summary{font-size:9px;color:#8fa5bf;line-height:1.5;margin:4px 0 8px}
+.build-gears-title{font-size:9px;font-weight:900;letter-spacing:.08em;color:#8ee4ed;text-transform:uppercase;margin-top:10px;padding-top:8px;border-top:1px solid rgba(124,153,192,.12)}
+.build-gear-row{padding:7px 0;border-bottom:1px solid rgba(124,153,192,.08)}
+.build-gear-name{font-size:9px;color:#e2edf9}
+.build-gear-effect{font-size:9px;color:#9db2c9;line-height:1.45;margin-top:3px}
+
 .build-line b{color:#e2edf9}
 .build-line small{color:#8297b2}
 .build-options{font-size:8px;color:#879db7;line-height:1.5;margin-top:5px}
@@ -976,7 +983,7 @@
   $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
   $('turnSelect').addEventListener('change',e=>{
     if(state.pickHistory.length&&!confirm('Changing first-pick side will reset the current picks. Keep the bans and change the pick order?')){e.target.value=state.turn;return;}
-    state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();
+    state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
   });
   $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;if(b.dataset.action==='pick'&&state.bans.length<6){toast('Complete all six bans before entering the pick phase.');return;}state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
   $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBanRecommendations();});
@@ -1278,7 +1285,7 @@
     const counterFit=counterWeight?counterRows.reduce((sum,x)=>sum+x.signal*x.weight,0)/counterWeight:.5;
     const counterConfidence=enemies.length?Math.min(1,counterWeight/enemies.length):0;
 
-    const pickNumber=state.pickHistory.length+1;
+    const pickNumber=Number(options.pickNumber)||state.pickHistory.length+1;
     const pickProfile=draftPickProfile(pickNumber);
     const compositionSignal=draftCompositionSignal(b,allies,mode);
     const weights={...pickProfile.weights};
@@ -1343,61 +1350,80 @@
     const el=$('banRecommendations');if(!el)return;
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'';
-    const mapRows=mapBrawlerStats(records,map,mode);
-    const mapByName=new Map(mapRows.map(x=>[normalize(x.name),x]));
-    const available=state.brawlers.filter(b=>!isUnavailable(b)).filter(b=>{
-      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),row=mapByName.get(normalize(b.name));
-      return competitiveUsagePct(meta,mapMeta,row)>=MIN_COMPETITIVE_USAGE_PCT;
-    });
     const firstPick=state.turn==='first';
-    const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
-    const firstPickPool=firstPick&&state.accountMode==='account'&&ownedP11.size?available.filter(b=>ownedP11.has(normalize(b.name))):available;
-    const firstPickTarget=firstPickPool.map(b=>{
-      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),row=mapByName.get(normalize(b.name));
-      const mapAnchor=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.16:.5));
-      const localConfidence=Math.min(.55,row?.confidence||0);
-      const mapFit=mapAnchor*(1-localConfidence)+(row?.rate??.5)*localConfidence;
+    const available=state.brawlers.filter(b=>!isUnavailable(b)).map(b=>{
+      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map);
       const usagePct=competitiveUsagePct(meta,mapMeta);
+      const mapFit=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.32:.5));
       const usageSignal=clamp(Math.log1p(usagePct)/Math.log1p(12),0,1);
-      return {b,meta,mapMeta,mapFit,usagePct,usageSignal,score:usageSignal*.65+mapFit*.35};
-    }).sort((a,b)=>b.score-a.score)[0];
-    const rows=available.map(b=>{
-      const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),mapRow=mapByName.get(normalize(b.name));
-      const mapAnchor=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.16:.5));
-      const localConfidence=Math.min(.55,mapRow?.confidence||0);
-      const mapFit=mapAnchor*(1-localConfidence)+(mapRow?.rate??.5)*localConfidence;
-      let counter=null,counterDanger=0,publicCounter=null;
-      if(firstPick&&firstPickTarget&&normalize(b.name)!==normalize(firstPickTarget.b.name)){
-        const baseline=candidateBaseline(firstPickTarget.b.name,records,map,mode,b.name);
-        counter=pairEvidence(firstPickTarget.b.name,b.name,records,map,mode,baseline);
-        if(counter.total>=3&&counter.confidence>=.18&&counter.fit<.5)counterDanger=clamp((.5-counter.fit)*2*counter.confidence,0,1);
-        publicCounter=publicMapMatchup(firstPickTarget.b.name,b.name,map);
+      const metaSignal=meta.hasData?meta.signal:.5;
+      const mapRow=null;
+      const openerScore=mapFit*.42+usageSignal*.35+metaSignal*.23;
+      return {b,meta,mapMeta,usagePct,usageSignal,mapFit,metaSignal,openerScore};
+    }).filter(x=>x.usagePct>=MIN_COMPETITIVE_USAGE_PCT);
+
+    // The first-pick team protects its strongest opener. The second-pick team
+    // denies the opponent's strongest likely opener. These are separate targets.
+    const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
+    const openerPool=firstPick&&state.accountMode==='account'&&ownedP11.size
+      ?available.filter(x=>ownedP11.has(normalize(x.b.name))) : available;
+    const likelyOpener=[...openerPool].sort((a,b)=>b.openerScore-a.openerScore||b.usagePct-a.usagePct)[0]||null;
+    const firstPickTarget=firstPick?likelyOpener:null;
+    const enemyFirstPickTarget=!firstPick?likelyOpener:null;
+
+    const rows=available.map(x=>{
+      let counter=null, counterDanger=0, publicCounter=null;
+      if(firstPick&&firstPickTarget&&normalize(x.b.name)!==normalize(firstPickTarget.b.name)){
+        const baseline=candidateBaseline(firstPickTarget.b.name,records,map,mode,x.b.name);
+        counter=pairEvidence(firstPickTarget.b.name,x.b.name,records,map,mode,baseline);
+        if(counter.total>=3&&counter.confidence>=.18&&counter.fit<.5)
+          counterDanger=clamp((.5-counter.fit)*2*counter.confidence,0,1);
+        publicCounter=publicMapMatchup(firstPickTarget.b.name,x.b.name,map);
         if(publicCounter?.outcome==='loses')counterDanger=Math.max(counterDanger,publicCounter.confidence);
       }
-      const usagePct=competitiveUsagePct(meta,mapMeta);
-      const usageSignal=clamp(Math.log1p(usagePct)/Math.log1p(12),0,1);
-      const proBanSignal=mapMeta.source==='Imported Pro snapshot'?clamp(Number(mapMeta.banRate||0)/100,0,1):0;
-      // Usage and actual Pro bans lead the list; map strength and counter evidence are secondary.
-      const score=firstPick?usageSignal*.48+proBanSignal*.22+mapFit*.20+counterDanger*.10
-        :usageSignal*.58+proBanSignal*.22+mapFit*.20;
-      return {b,meta,mapMeta,mapRow,mapFit,usagePct,counter,counterDanger,publicCounter,score};
-    }).sort((a,b)=>b.score-a.score).slice(0,8);
-    const targetLabel=firstPickTarget?`Protect the planned first pick: <b>${safe(firstPickTarget.b.name)}</b>.`:'No first-pick target is available.';
+      const isOpponentOpener=!firstPick&&enemyFirstPickTarget&&normalize(x.b.name)===normalize(enemyFirstPickTarget.b.name);
+      const proBanSignal=x.mapMeta.source==='Imported Pro snapshot'?clamp(Number(x.mapMeta.banRate||0)/100,0,1):0;
+      // First pick: protect our opener by banning its supported counters.
+      // Second pick: directly deny the opponent's projected best opener, then
+      // rank remaining threats by competitive use, Pro bans and map strength.
+      const score=firstPick
+        ? x.usageSignal*.27+proBanSignal*.14+x.mapFit*.19+counterDanger*.40
+        : x.usageSignal*.27+proBanSignal*.15+x.mapFit*.20+(isOpponentOpener ? .38 : 0);
+      return {...x,counter,counterDanger,publicCounter,isOpponentOpener,score};
+    }).sort((a,b)=>b.score-a.score||b.usagePct-a.usagePct).slice(0,8);
+
+    const targetLabel=firstPickTarget
+      ?`Protect your likely first pick: <b>${safe(firstPickTarget.b.name)}</b>. Ban its supported counters before the draft opens.`
+      :'';
+    const enemyTargetLabel=enemyFirstPickTarget
+      ?`Opponent's likely first pick: <b>${safe(enemyFirstPickTarget.b.name)}</b>. Put it at the top of your deny list.`
+      :'';
     const strategy=firstPick
-      ?`${targetLabel} Direct counters are prioritized only when match-level evidence supports them; Imported Pro ban frequency is shown separately as a threat signal.`
-      :'Second pick: prioritize frequently used Masters–Pro threats, then apply imported Pro ban frequency and map strength.';
-    const proSnapshot=corestatsSnapshotFor(map,mode);const base=`<div class="enemy-report-head">Ban strategy · ${firstPick?'PROTECT FIRST PICK':'DENY THEIR FIRST PICK'}</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${strategy} ${proSnapshot?`Imported Pro ban rates use ${proSnapshot.setsWithBans} sets with recorded bans, last ${proSnapshot.windowDays} days (snapshot ${proSnapshot.asOf}).`:'No imported Pro ban snapshot for this map; bans use available map and matchup evidence.'}</div>`;
-    if(!rows.length){el.innerHTML=base+'<div class="empty-state">No available Brawlers remain.</div>';return;}
+      ?(targetLabel||'No supported first-pick target is available. Prioritize high-usage threats and confirmed counters.')
+      :(enemyTargetLabel||'No supported opponent opener is available. Prioritize high-usage map threats.');
+    const proSnapshot=corestatsSnapshotFor(map,mode);
+    const base=`<div class="enemy-report-head">Ban strategy · ${firstPick?'PROTECT OUR FIRST PICK':'DENY THEIR FIRST PICK'}</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${strategy} ${proSnapshot?`Imported Pro ban rates use ${proSnapshot.setsWithBans} sets with recorded bans, last ${proSnapshot.windowDays} days (snapshot ${proSnapshot.asOf}).`:'No imported Pro ban snapshot for this map; recommendations use competitive usage, map strength and supported matchup evidence.'}</div>`;
+    if(!rows.length){el.innerHTML=base+'<div class="empty-state">No available Brawlers meet the competitive usage threshold for a ban recommendation.</div>';return;}
     const remaining=state.bans.filter(x=>x.side===state.side).length>=3;
     el.innerHTML=base+rows.map((x,i)=>{
-      const sample=x.mapRow?`${x.mapRow.games} local map matches`:'No local map sample';
-      let reason=x.mapMeta.source==='Imported Pro snapshot'?`Imported Pro ban ${x.mapMeta.banRate.toFixed(1)}% · pick ${x.mapMeta.pickRate.toFixed(1)}%`:x.mapMeta.importedSnapshot?'Not included in imported Pro map sample':'High Masters-to-Pro map threat';
-      if(firstPick&&x.publicCounter?.outcome==='loses')reason=`Published map counter to ${firstPickTarget.b.name} · ${x.publicCounter.games} battles`;
-      else if(firstPick&&x.counter&&x.counter.total>=3&&x.counterDanger>0)reason=`Observed counter to ${firstPickTarget.b.name} · ${x.counter.total} records`;
-      else if(firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name))reason='Our planned first pick — do not ban';
-      else if(!firstPick)reason=x.mapMeta.source==='Imported Pro snapshot'?`Imported Pro ban ${x.mapMeta.banRate.toFixed(1)}% · pick ${x.mapMeta.pickRate.toFixed(1)}%`:x.mapMeta.importedSnapshot?'Not included in imported Pro map sample — neutral':'Deny likely opponent first pick';
-      const isTarget=firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name);
-      return `<div class="ban-rec"><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt=""><div><strong>${safe(x.b.name)} · ${Math.round(x.score*100)} priority</strong><small>${safe(reason)} · ${x.usagePct.toFixed(1)}% competitive usage · ${x.mapMeta?.source==='Imported Pro snapshot'?`Imported Pro ${x.mapMeta.pickRate.toFixed(1)}% pick / ${x.mapMeta.banRate.toFixed(1)}% ban / ${x.mapMeta.presenceRate.toFixed(1)}% presence / ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.mapMeta?.hasData?`map top ${x.mapMeta.rank} (${x.mapMeta.winRate.toFixed(1)}%)`:'no published map result'} · ${safe(sample)}</small></div><button class="btn small" data-ban-suggest="${safe(x.b.id)}" ${remaining||isTarget?'disabled':''}>${isTarget?'KEEP':'BAN'}</button></div>`;
+      let reason=x.mapMeta.source==='Imported Pro snapshot'
+        ?`Imported Pro ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.pickRate.toFixed(1)}% pick`
+        :x.mapMeta.importedSnapshot?'Not present in this imported Pro map sample':'High competitive map/mode threat';
+      if(firstPick&&x.publicCounter?.outcome==='loses')
+        reason=`Published map counter to ${firstPickTarget.b.name} · ${x.publicCounter.games} battles`;
+      else if(firstPick&&x.counter&&x.counter.total>=3&&x.counterDanger>0)
+        reason=`Observed counter to ${firstPickTarget.b.name} · ${x.counter.total} matchup records`;
+      else if(firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name))
+        reason='Your likely opener — keep available';
+      else if(!firstPick&&x.isOpponentOpener)
+        reason='Opponent’s projected best first pick — deny it';
+      const isProtected=firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name);
+      const isDenyTarget=!firstPick&&x.isOpponentOpener;
+      const mapEvidence=x.mapMeta?.source==='Imported Pro snapshot'
+        ?`Pro ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`
+        :x.mapMeta?.hasData?`map #${x.mapMeta.rank} · ${Number(x.mapMeta.winRate).toFixed(1)}% WR`:'no published exact-map result';
+      const actionLabel=isProtected?'KEEP':isDenyTarget?'DENY':'BAN';
+      return `<div class="ban-rec"><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt=""><div><strong>${safe(x.b.name)} · ${Math.round(x.score*100)} priority</strong><small>${safe(reason)} · ${x.usagePct.toFixed(1)}% competitive usage · ${safe(mapEvidence)}</small></div><button class="btn small" data-ban-suggest="${safe(x.b.id)}" ${remaining||isProtected?'disabled':''}>${actionLabel}</button></div>`;
     }).join('');
   }
   function compositionWarnings(teamIds, enemyIds, modeName){
@@ -1608,22 +1634,111 @@
     el.innerHTML=`<div class="lane-grid">${laneHtml}</div><div class="edge-note">Left and right are relative to your spawn. Lane assignments are role-based starting positions; adjust them after seeing the enemy’s actual lanes and the map’s cover.</div>${comboHtml}<div class="plan-phases"><div class="plan-phase"><strong>Opening</strong><span>${safe(book.open)}</span></div><div class="plan-phase"><strong>Mid-game</strong><span>${safe(book.mid)}</span></div><div class="plan-phase"><strong>Close-out</strong><span>${safe(book.close)}</span></div></div><div class="threat-line"><b>Your win condition:</b> ${safe(win)}</div>${customThreat?`<div class="threat-line">${safe(customThreat)}</div>`:''}${warningHtml}`;
   }
   function abilityByName(options,name){return (options||[]).find(x=>normalize(x.name)===normalize(name));}
+  const BUILD_OPTION_WIN_RATES={
+    'mrp':{overall:61.4,gadget:['Porter Reinforcements',60.9,'Service Bell',53.8],star:['Handle With Care',61.1,'Revolving Door',58.0],hyper:62.0},
+    'hank':{overall:58.3,gadget:['Barricade',53.6,'Water Balloons',50.2],star:["It's Gonna Blow",54.8,'Take Cover!',54.1],hyper:59.4},
+    'bibi':{overall:58.0,gadget:['Vitamin Booster',55.7,'Extra Sticky',47.6],star:['Home Run',55.5,'Batting Stance',53.4],hyper:57.7},
+    'bolt':{overall:59.0,gadget:['Oil Change',57.5,'Bouncy Ball',54.0],star:['Toss Up',59.5,'Unstoppaball',57.4],hyper:62.0},
+    'bo':{overall:59.0,gadget:['Super Totem',56.4,'Tripwire',53.2],star:['Snare a Bear',56.1,'Circling Eagle',52.9],hyper:59.4},
+    'juju':{overall:59.0,gadget:['Elementalist',57.6,'Voodoo Chile',55.4],star:['Numbing Needles',57.7,'Guarded Gris-Gris',57.2],hyper:61.8},
+    'chuck':{overall:56.2,gadget:['Ghost Train',52.9,'Rerouting',49.8],star:['Tickets Please!',55.3,'Pit Stop',47.8],hyper:57.2},
+    'trunk':{overall:58.1,gadget:['Worker Ants',57.3,'For the Queen!',53.0],star:['New Insect Overlords',59.9,'Colony Scouts',56.8],hyper:61.4},
+    'edgar':{overall:55.6,gadget:["Let's Fly",53.8,'Hardcore',53.1],star:['Fisticuffs',54.8,'Hard Landing',53.8],hyper:55.5},
+    'ash':{overall:60.7,gadget:['Chill Pill',58.0,'Rotten Banana',56.6],star:['First Bash',60.3,'Mad as Heck',59.4],hyper:61.0},
+    'emz':{overall:57.5,gadget:['Friendzoner',55.2,'Acid Spray',50.9],star:['Hype',56.6,'Bad Karma',55.8],hyper:58.2},
+    'angelo':{overall:55.5,gadget:['Stinging Flight',52.4,'Master Fletcher',48.4],star:['Empower',55.3,'Flow',51.6],hyper:56.5},
+    'melodie':{overall:57.5,gadget:['Interlude',57.1,'Perfect Pitch',50.7],star:['Fast Beats',58.5,'Extended Mix',52.3],hyper:58.4},
+    'elprimo':{overall:58.1,gadget:['Suplex Supplement',53.8,'Asteroid Belt',53.2],star:['Meteor Rush',55.9,'El Fuego',54.7],hyper:58.9},
+    '8bit':{overall:58.1,gadget:['Extra Credits',55.1,'Cheat Cartridge',50.4],star:['Boosted Booster',57.2,'Plugged In',55.6],hyper:60.1},
+    'surge':{overall:55.5,gadget:['Power Shield',54.3,'Power Surge',51.2],star:['Serve Ice Cold',54.7,'To the Max!',49.1],hyper:55.6}
+  };
+  const GEAR_EFFECTS={
+    'speed':'Increases movement speed while moving through bushes. Best on maps with meaningful bush routes, where faster lane changes and approaches matter.',
+    'vision':'Reveals hidden enemies for a short time after you damage them. Valuable when opponents use bushes to hide or set up an ambush.',
+    'damage':'Increases damage while you are below half health. It can help finish a close fight, but only has value while you are in that low-health state.',
+    'shield':'Adds a 900-health shield. It regenerates after you return to full health, so it helps absorb an opening trade and survive another burst.',
+    'health':'Makes health recovery 50% more effective while you are not moving. Useful when you can break line of sight and reset between lane trades.',
+    'gadgetcooldown':'Reduces Gadget cooldown by 15%. Prioritize it when the chosen Gadget is central to your engage, escape or control plan.',
+    'reload':'Increases reload speed by 15%. Helps Brawlers who need sustained attack uptime or repeated pressure.',
+    'supercharge':'Increases Super charge rate by 10%. Useful when the Brawler’s Super is a major source of control, engage or team utility.',
+    'petpower':'Increases pet damage and healing by 25%. Only use it when the Brawler’s kit relies on a pet or summon that benefits from the bonus.',
+    'talktothehand':'Increases Gene’s Magic Hand range by one tile. This is a specific Gene utility upgrade, not a general-purpose gear.',
+    'thicchead':'Adds 1,000 health to Tick’s Headfirst Super. This is a specific upgrade for Tick’s summon.',
+    'exhaustingstorm':'Reduces enemy damage by 20% while they are inside Sandy’s Sandstorm, improving team survivability in the zone.',
+    'quadruplets':'Adds an extra hatchling to Eve’s Super, increasing summon pressure.',
+    'superturret':'Increases Pam’s turret healing by 20%, strengthening team sustain around the turret.'
+  };
+  function gearEffectText(gear){return GEAR_EFFECTS[normalize(gear)]||'A situational passive bonus. Check the in-game description and match it to the Brawler’s role before equipping it.';}
+  function modeBuildGoal(modeName){
+    const mode=normalize(modeName);
+    if(mode==='gemgrab')return 'control access to the mine and keep the gem carrier safe';
+    if(mode==='brawlball')return 'win the lane, create a safe ball entry and convert pressure into a goal';
+    if(mode==='knockout'||mode==='bounty')return 'win controlled picks while staying alive and protecting your lead';
+    if(mode==='hotzone')return 'hold the zone and stop enemies from walking onto the objective';
+    if(mode==='heist')return 'create safe-damage windows while keeping enough pressure to defend';
+    return 'win lane space and create a useful fight for your team';
+  }
+  function abilityBuildWhy(ability,kind,modeName){
+    const d=String(ability?.description||'').toLowerCase();
+    let effect='adds a specific tool to your kit';
+    if(/heal|healing|health/.test(d))effect='adds sustain so you can stay active through repeated lane or objective fights';
+    else if(/shield|invulnerab|damage reduction|immune/.test(d))effect='adds survivability, helping you live through enemy burst and keep contesting space';
+    else if(/stun|slow|root|knockback|pull|silence|freeze/.test(d))effect='adds control that can interrupt an approach, hold an enemy in place or create a safe team-engage window';
+    else if(/dash|jump|teleport|invisib|movement speed|move faster|speed boost/.test(d))effect='adds mobility or repositioning, helping you escape pressure or choose when to engage';
+    else if(/summon|porter|turret|pet|bear|hatchling|spawn/.test(d))effect='adds extra presence that can occupy space, distract an opponent or support lane pressure';
+    else if(/damage|attack|projectile|explod|burn|fire/.test(d))effect='adds damage or area pressure that can force enemies away from a lane or help finish a target';
+    const objective=modeBuildGoal(modeName);
+    return `Why this ${kind}: ${effect}. That supports your job to ${objective}.`;
+  }
+  function buildGearPlan(gear,index,b,modeName,mapName){
+    const effect=gearEffectText(gear);
+    const cls=className(b);
+    let why='This is one of the higher-ranked gear options for this Brawler in the current build snapshot.';
+    const key=normalize(gear);
+    if(key==='speed')why=/Tank|Assassin/.test(cls)?'Especially useful for a close-range Brawler when bushes let you close distance or rotate between lanes.':'Choose this when the map has useful bush paths; it improves rotations and approach speed there.';
+    else if(key==='vision')why='Choose this when opponents can hide in bushes; damaging them reveals their position and helps your team track their movement.';
+    else if(key==='damage')why='A stronger finishing option for fights where this Brawler can keep dealing damage while below half health.';
+    else if(key==='shield')why='A reliable defensive choice that gives this Brawler extra room to survive the first burst or an early trade.';
+    else if(key==='health')why='Useful on lanes where this Brawler can disengage, stop moving and recover before re-entering the fight.';
+    else if(key==='gadgetcooldown')why='Prioritize it when the selected Gadget is a key part of this Brawler’s repeatable control, escape or engage.';
+    else if(key==='reload')why='Best when this Brawler needs steady ammo uptime to keep a lane pressured.';
+    else if(key==='supercharge')why='Useful when reaching the next Super sooner creates the Brawler’s main engage or objective-control window.';
+    else if(key==='petpower')why='Use it when the pet or summon is central to your damage or team sustain.';
+    const situational=(key==='speed'||key==='vision')?'Map condition: '+(key==='speed'?'bush-heavy paths':'bush concealment and ambush routes')+'.':'Map fit: this is a general role-based reason; compare it with the alternatives if the map changes your lane plan.';
+    return {effect,why,situational,rank:index+1};
+  }
+  function buildOptionComparison(brawlerKey,kind,selectedName){
+    const row=BUILD_OPTION_WIN_RATES[brawlerKey]?.[kind];if(!row)return '';
+    const [best,bestRate,other,otherRate]=row;
+    return `Reported win rate: ${bestRate.toFixed(1)}% vs ${other} at ${otherRate.toFixed(1)}% (+${(bestRate-otherRate).toFixed(1)} points in this snapshot).`;
+  }
   function renderTeamBuilds(mapName,modeName){
     const el=$('teamBuilds');if(!el)return;
     const blue=state.blue.map(id=>state.brawlers.find(b=>String(b.id)===String(id))).filter(Boolean);
     const red=state.red.map(id=>state.brawlers.find(b=>String(b.id)===String(id))).filter(Boolean);
-    if(!blue.length&&!red.length){el.innerHTML='<div class="intel-empty">Add picks to either side to see build recommendations for the drafted Brawlers.</div>';return;}
+    if(!blue.length&&!red.length){el.innerHTML='<div class="intel-empty">Add picks to either side to see specific Gadgets, Star Powers and gear advice.</div>';return;}
     const card=(b,side)=>{
-      const data=COMPETITIVE_BUILDS[normalize(b.name)];
+      const key=normalize(b.name),data=COMPETITIVE_BUILDS[key],rates=BUILD_OPTION_WIN_RATES[key];
       const gadget=data?abilityByName(b.gadgets,data.gadget):null;
       const star=data?abilityByName(b.starPowers,data.starPower):null;
-      const gadgetLine=data&&gadget?`<div class="build-line"><b>Gadget:</b> ${safe(gadget.name)} <small>— ${safe(formatAbilityDescription(gadget.description).text)}</small></div>`:data?`<div class="build-line"><b>Gadget:</b> ${safe(data.gadget)} <small>— no longer present in live ability feed; verify current patch</small></div>`:`<div class="build-line"><b>Gadget options:</b> ${safe((b.gadgets||[]).map(x=>x.name).join(' / ')||'No gadget data')}</div>`;
-      const starLine=data&&star?`<div class="build-line"><b>Star Power:</b> ${safe(star.name)} <small>— ${safe(formatAbilityDescription(star.description).text)}</small></div>`:data?`<div class="build-line"><b>Star Power:</b> ${safe(data.starPower)} <small>— no longer present in live ability feed; verify current patch</small></div>`:`<div class="build-line"><b>Star Power options:</b> ${safe((b.starPowers||[]).map(x=>x.name).join(' / ')||'No Star Power data')}</div>`;
-      const gearLine=data?`<div class="build-line"><b>Gear priorities:</b> ${safe(data.gears.slice(0,2).join(' + '))}</div><div class="build-options">Alternatives in the same snapshot: ${safe(data.gears.slice(2).join(' · '))}</div>`:`<div class="build-line"><b>Gears:</b> No per-Brawler competitive gear split is available in this snapshot; BRAWL IQ will not guess a “best” pair.</div>`;
-      const hyperLine=data?`<div class="build-line"><b>Hypercharge:</b> ${safe(data.hypercharge)}</div>`:'';
-      const sourceTag=data?'<span class="build-source-tag">RANKED BUILD DATA</span>':'<span class="build-source-tag">LIVE OPTIONS ONLY</span>';
-      const caution=data?'Default competitive build from a Nov 23 snapshot; not a map-specific swap list. The top two gear priorities are individually ranked gear choices; the exact two-gear combination was not separately tested.':'No comparative high-rank loadout data was available for this Brawler in the snapshot. Use the creator reference for a current build instead of treating either live ability option as proven best.';
-      return `<div class="build-card"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl||'')}" alt="${safe(b.name)}"><div><div class="build-name">${safe(b.name)}${sourceTag}</div>${gadgetLine}${starLine}${gearLine}${hyperLine}<div class="build-options">${safe(caution)}</div><a class="build-link" href="${BUILD_REFERENCE_URL}" target="_blank" rel="noreferrer">Open full-roster build references ↗</a></div></div>`;
+      const gadgetComparison=rates?buildOptionComparison(key,'gadget',data.gadget):'';
+      const starComparison=rates?buildOptionComparison(key,'star',data.starPower):'';
+      const gadgetLine=data&&gadget
+        ?`<div class="build-line"><b>Recommended Gadget: ${safe(gadget.name)}</b><small> — ${safe(formatAbilityDescription(gadget.description).text)}</small><div class="build-why">${safe(abilityBuildWhy(gadget,'Gadget',modeName))} ${gadgetComparison?safe(gadgetComparison):''}</div></div>`
+        :data?`<div class="build-line"><b>Recommended Gadget: ${safe(data.gadget)}</b><div class="build-why">This is the leading Gadget choice in the dated competitive build snapshot, but the current live ability feed did not contain a matching description. Verify its current effect in-game before locking it.</div></div>`
+        :`<div class="build-line"><b>Gadget options:</b> ${safe((b.gadgets||[]).map(x=>x.name).join(' / ')||'No Gadget data')}</div><div class="build-why">No comparative competitive build result is available for this Brawler in the current snapshot, so BRAWL IQ will not guess a best option.</div>`;
+      const starLine=data&&star
+        ?`<div class="build-line"><b>Recommended Star Power: ${safe(star.name)}</b><small> — ${safe(formatAbilityDescription(star.description).text)}</small><div class="build-why">${safe(abilityBuildWhy(star,'Star Power',modeName))} ${starComparison?safe(starComparison):''}</div></div>`
+        :data?`<div class="build-line"><b>Recommended Star Power: ${safe(data.starPower)}</b><div class="build-why">This is the leading Star Power choice in the dated competitive build snapshot, but the current live ability feed did not contain a matching description. Verify its current effect in-game before locking it.</div></div>`
+        :`<div class="build-line"><b>Star Power options:</b> ${safe((b.starPowers||[]).map(x=>x.name).join(' / ')||'No Star Power data')}</div><div class="build-why">No comparative competitive build result is available for this Brawler in the current snapshot.</div>`;
+      const gearHtml=data?`<div class="build-gears-title">Gear priorities · ranked individually</div>${data.gears.slice(0,4).map((gear,index)=>{const plan=buildGearPlan(gear,index,b,modeName,mapName);return `<div class="build-gear-row"><div class="build-gear-name"><b>${index<2?'RECOMMENDED SLOT '+(index+1):'ALTERNATIVE #'+(index-1)} · ${safe(gear)}</b></div><div class="build-gear-effect">${safe(plan.effect)}</div><div class="build-why">${safe(plan.why)}</div>${index>=2?`<div class="build-options">${safe(plan.situational)}</div>`:''}</div>`;}).join('')}`
+        :`<div class="build-gears-title">Gear advice unavailable</div><div class="build-why">No per-Brawler comparative gear sample is included for this Brawler. Choose based on the official gear effects and the map condition; do not treat a generic pair as proven best.</div>`;
+      const hyperLine=data?`<div class="build-line"><b>Hypercharge:</b> ${safe(data.hypercharge)}${rates?` <small>— ${rates.hyper.toFixed(1)}% reported win rate vs ${rates.overall.toFixed(1)}% Brawler overall in the same snapshot.</small>`:''}<div class="build-why">Use the Hypercharge when its empowered effect can convert into a team fight, objective control or safe damage window—not automatically as soon as it becomes available.</div></div>`:'';
+      const caution=data
+        ?`Competitive comparison snapshot read November 23, 2026. The Gadget and Star Power rates are observed player win rates, not proof that the option itself caused the win. Gear order reflects individual gear rankings; the exact two-gear pair was not separately tested. These figures are not map-specific.`
+        :`No comparative high-rank loadout sample is available for this Brawler in the current snapshot. BRAWL IQ explains the live options but does not label one as statistically best.`;
+      const sourceTag=data?'<span class="build-source-tag">NOV 23 COMPETITIVE SNAPSHOT</span>':'<span class="build-source-tag">LIVE OPTIONS · NO RANKED COMPARISON</span>';
+      return `<div class="build-card"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl||'')}" alt="${safe(b.name)}"><div><div class="build-name">${safe(b.name)}${sourceTag}</div><div class="build-loadout-summary">Suggested setup for ${safe(modeName||'Ranked')}: use the listed competitive Gadget and Star Power as your starting point, then adjust the gears to the map condition.</div>${gadgetLine}${starLine}${gearHtml}${hyperLine}<div class="build-options">${safe(caution)}</div><a class="build-link" href="${BUILD_REFERENCE_URL}" target="_blank" rel="noreferrer">Open per-Brawler build source ↗</a> · <a class="build-link" href="https://sc-brawlstars.zendesk.com/hc/en-us/articles/49526584392091-Gears" target="_blank" rel="noreferrer">Official gear effects ↗</a></div></div>`;
     };
     const parts=[];
     if(blue.length){parts.push('<div class="build-team-head">YOUR TEAM</div>');parts.push(...blue.map(b=>card(b,'blue')));}
@@ -1640,31 +1755,60 @@
     const el=$('enemyMatchupReport');if(!el)return;
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'';
-    if(state.red.length>=3){el.style.display='block';el.innerHTML='<div class="enemy-report-head">Enemy composition complete</div><div class="enemy-report-sub">All three enemy picks are already on the board.</div>';return;}
+    if(state.red.length>=3){el.style.display='block';el.innerHTML='<div class="enemy-report-head">Opponent composition complete</div><div class="enemy-report-sub">All three enemy picks are already on the board.</div>';return;}
     const available=state.brawlers.filter(b=>!isUnavailable(b));
-    // Use a cheap map/mode shortlist first, then evaluate those candidates as if
-    // they were picked by red. This avoids a second full-roster deep simulation.
-    const shortlist=available.map(b=>{
+    const sequence=pickSequence();
+    let enemyPickNumber=0;
+    for(let i=state.pickHistory.length;i<sequence.length;i++){
+      if(sequence[i]==='red'){enemyPickNumber=i+1;break;}
+    }
+    if(!enemyPickNumber)enemyPickNumber=state.pickHistory.length+1;
+    const preliminary=available.map(b=>{
       const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map);
+      const usagePct=competitiveUsagePct(meta,mapMeta);
       const directCounters=state.blue.map(id=>state.brawlers.find(x=>String(x.id)===String(id))).filter(Boolean)
         .map(blueBrawler=>publicMapMatchup(b.name,blueBrawler.name,map)).filter(x=>x&&x.outcome==='beats');
-      const mapScore=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:.5+(meta.signal-.5)*.16);
-      return {b,meta,mapMeta,directCounters,mapScore};
-    }).filter(x=>(hasQualifiedMapEvidence(x.mapMeta,x.meta)||x.directCounters.length>0) && competitiveUsagePct(x.meta,x.mapMeta)>=MIN_RISKY_USAGE_PCT)
-      .sort((a,b)=>(b.directCounters.length-a.directCounters.length)||((b.mapMeta.pickRate||0)-(a.mapMeta.pickRate||0))||b.mapScore-a.mapScore)
-      .slice(0,18);
-    const rows=shortlist.map(x=>({b:x.b,directCounterCount:x.directCounters.length,...recommendationScore(x.b,records,'red',{skipFuture:true})}))
-      .sort((a,b)=>b.directCounterCount-a.directCounterCount||b.score-a.score).slice(0,5);
+      const supportedMap=hasQualifiedMapEvidence(mapMeta,meta);
+      const supportedMode=meta.hasData&&usagePct>=MIN_RISKY_USAGE_PCT;
+      return {b,meta,mapMeta,usagePct,directCounters,supportedMap,supportedMode};
+    }).filter(x=>x.usagePct>=MIN_RISKY_USAGE_PCT&&(x.supportedMap||x.supportedMode||x.directCounters.length));
+    // Score the candidate as the enemy's next pick. recommendationScore uses
+    // our actual blue composition as its revealed opponents when sideOverride is red.
+    const rows=preliminary.map(x=>{
+      const result=recommendationScore(x.b,records,'red',{skipFuture:true,pickNumber:enemyPickNumber});
+      const localEdges=(result.stats.enemyMatchups||[]).filter(m=>m.total>=3&&m.confidence>=.18);
+      const positiveLocal=localEdges.filter(m=>m.combinedFit>.52)
+        .sort((a,b)=>b.combinedFit-a.combinedFit);
+      const negativeLocal=localEdges.filter(m=>m.combinedFit<.48)
+        .sort((a,b)=>a.combinedFit-b.combinedFit);
+      const publicEdge=result.publicMatchups.filter(m=>m.outcome==='beats')
+        .sort((a,b)=>b.confidence-a.confidence);
+      const localBoost=positiveLocal.reduce((sum,m)=>sum+(m.combinedFit-.5)*m.confidence,0)*16;
+      const publicBoost=publicEdge.reduce((sum,m)=>sum+m.confidence,0)*3.5;
+      const threatScore=result.score+clamp(localBoost+publicBoost, -7, 10);
+      return {...x,...result,positiveLocal,negativeLocal,publicEdge,threatScore};
+    }).sort((a,b)=>b.threatScore-a.threatScore||b.usagePct-a.usagePct).slice(0,3);
     el.style.display='block';
-    const context=state.blue.length?`Possible replies and counterpicks into your ${state.blue.length} revealed pick${state.blue.length===1?'':'s'}.`:'Strongest map-based threats to watch before you reveal your picks.';
-    const header=`<div class="enemy-report-head">Possible enemy picks · threat watch</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${safe(context)} Ranked by recorded Pro pick frequency and map strength, with direct counters included only where matchup evidence exists; this is not a prediction of exact pick probabilities.</div>`;
-    if(!rows.length){el.innerHTML=header+'<div class="empty-state">No likely enemy options remain.</div>';return;}
+    const context=state.blue.length
+      ?`Best three replies into your ${state.blue.length} revealed pick${state.blue.length===1?'':'s'}.`
+      :'Your team has not revealed a pick yet; showing the three strongest remaining map/mode options for the opponent.';
+    const header=`<div class="enemy-report-head">Opponent threat · 3 strongest replies</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${safe(context)} Ranked using the opponent's projected pick position, competitive usage, map strength, and available direct matchup evidence. This is a shortlist, not an exact pick-probability prediction.</div>`;
+    if(!rows.length){el.innerHTML=header+'<div class="empty-state">No remaining enemy options have enough competitive evidence to make a reliable shortlist.</div>';return;}
     el.innerHTML=header+rows.map((x,i)=>{
-      const knownPublic=x.publicMatchups.find(m=>m.outcome==='beats');
-      const reason=knownPublic?`Published map counter · into ${knownPublic.enemy}`:x.mapMeta.source==='Imported Pro snapshot'?`Imported Pro · ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.banRate.toFixed(1)}% ban · ${x.mapMeta.presenceRate.toFixed(1)}% presence · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'} (${x.mapMeta.played} picks)`:x.mapMeta.hasData?`Map top ${x.mapMeta.rank} · ${x.mapMeta.winRate.toFixed(1)}% Masters–Pro WR`:(x.mapMeta.importedSnapshot?'Not included in imported Pro map sample':x.meta.hasData?`Mode prior only · ${x.meta.score.toFixed(1)}/10, map result unverified`:'No competitive map/meta sample; low-confidence option');
-      const known=x.stats.enemyMatchups.filter(m=>m.total>=3).sort((a,b)=>b.combinedFit-a.combinedFit)[0];
-      const into=knownPublic?`Published map matchup advantage into ${knownPublic.enemy} (${knownPublic.games} battles)`:known?`Observed positive matchup into ${known.name} (${known.total} combined records)`:'No supported direct matchup evidence into your revealed picks';
-      return `<div class="enemy-report-pick threat-pick"><span class="rank">#${i+1}</span><strong><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt="">${safe(x.b.name)}</strong><small>${safe(reason)} · Draft fit ${x.score}/100</small><div class="threat-reason">${safe(into)}</div></div>`;
+      const knownPublic=x.publicEdge[0];
+      const knownLocal=x.positiveLocal[0];
+      const reason=x.mapMeta.source==='Imported Pro snapshot'
+        ?`Imported Pro ${x.mapMeta.pickRate.toFixed(1)}% pick · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% map WR'} · ${x.mapMeta.played} picks`
+        :x.mapMeta.hasData?`Masters–Pro map #${x.mapMeta.rank} · ${x.mapMeta.winRate.toFixed(1)}% WR`
+        :(x.meta.hasData?`Mode meta ${x.meta.score.toFixed(1)}/10 · exact-map evidence unavailable`:'Published matchup evidence · mode rating unavailable');
+      const into=knownPublic
+        ?`Published matchup edge into ${knownPublic.enemy} · ${knownPublic.games} battles`
+        :knownLocal
+          ?`Observed positive team results into ${knownLocal.name} · ${knownLocal.total} records · ${Math.round(knownLocal.confidence*100)}% support`
+          :x.negativeLocal[0]
+            ?`Warning: observed unfavorable results into ${x.negativeLocal[0].name} · ${x.negativeLocal[0].total} records`
+            :'No direct counter evidence into revealed picks; ranked on competitive map/mode strength';
+      return `<div class="enemy-report-pick threat-pick"><span class="rank">#${i+1}</span><strong><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt="">${safe(x.b.name)}</strong><small>${safe(reason)} · enemy draft fit ${x.threatScore}/100</small><div class="threat-reason">${safe(into)}</div></div>`;
     }).join('');
   }
   // Render observed candidate-vs-enemy team results. This helper is intentionally

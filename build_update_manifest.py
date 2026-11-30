@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the public BRAWL IQ update manifest from the four updater-managed files."""
+"""Build the public BRAWL IQ update manifest from the updater-managed files."""
 from pathlib import Path
 import hashlib, json
 ROOT=Path(__file__).resolve().parent
@@ -7,7 +7,7 @@ VERSION=(ROOT/'VERSION').read_text(encoding='utf-8').strip()
 FILES=('index.html','server.py','updater.py','VERSION')
 manifest={
   'version': VERSION,
-  'notes': 'Alpha release: BRAWL IQ is branded DRAFT INTELLIGENCE · GREENMINION. The Draft Lab keeps the board-first layout with bans and picks beneath the board and the Brawler roster in the side rail. Brawler profiles include observed matchups, supported competitive modes/maps, and available Buffie references; dynamic ability values are labelled rather than guessed. Map cards target three recommendations using exact-map results first and clearly labelled mode-level fallbacks when exact-map evidence is insufficient. Stats tables are searchable and sortable. Recent Verified Matches and the separate Match History page are removed while underlying Ranked match data remains. The roster search placeholder is Search Brawler. Draft Brawler selection has no sort control and always displays names alphabetically A–Z; search and class filters preserve that order.',
+  'notes': "Alpha update: public branding remains DRAFT INTELLIGENCE · GREENMINION. The Draft Lab keeps its board-first layout, alphabetical Brawler rail, and the existing draft recommendations. Ban intelligence now has distinct first-pick and second-pick strategies: protect your projected opener by targeting evidence-backed counters when picking first, or deny the opponent's projected opener when picking second. The Opponent Threat panel shows the three strongest eligible enemy replies, scored at the opponent's projected pick position against the revealed blue composition, with map/mode evidence and supported matchup notes. Recommended builds now explain selected Gadget and Star Power functions, display the November 23 competitive option-rate comparison where available, explain the effect and tactical use of each gear priority, and distinguish individual gear rankings from a tested two-gear combination. Search, roster A–Z order, map recommendations, Stats, and local data preservation remain unchanged. Local database, API credentials, launcher, player roster, match history and Corestats snapshots are not part of this update.",
   'files': {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in FILES}
 }
 path=ROOT/'updates'/'manifest.json'
