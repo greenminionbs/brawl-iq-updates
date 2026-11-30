@@ -96,6 +96,6 @@ def install_update(root: Path, config_path: Path):
                 if b.exists(): os.replace(b,target)
             raise
         version=str(manifest.get('version') or 'new version')
-        return {'ok':True,'version':version,'installedFiles':replaced,'message':f'Update {version} installed and SHA-256 verified. Your local database and private configuration were not touched. Restart BRAWL IQ to finish.'}
+        return {'ok':True,'version':version,'installedFiles':replaced,'message':'BRAWL IQ alpha update installed and SHA-256 verified. Your local database and private configuration were not touched. Restart BRAWL IQ to finish.'}
     finally:
         shutil.rmtree(stage,ignore_errors=True)

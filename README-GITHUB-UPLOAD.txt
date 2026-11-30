@@ -1,20 +1,20 @@
-BRAWL IQ ALPHA-9 — GITHUB UPLOAD FILES
+BRAWL IQ — DRAFT INTELLIGENCE · GREENMINION — GITHUB UPLOAD
 
-Upload the CONTENTS of this folder (not the ZIP itself) to the ROOT of:
-https://github.com/greenminionbs/brawl-iq-updates
-Branch: main
+This is an ALPHA release. The public product branding is “DRAFT INTELLIGENCE · GREENMINION”;
+release numbers are kept internal for the updater and are not shown as the product name.
 
-Replace these root files: index.html, server.py, updater.py, VERSION, build_update_manifest.py
-Also replace updates/manifest.json
+Upload the CONTENTS of this folder to the ROOT of the public repository
+https://github.com/greenminionbs/brawl-iq-updates on branch main.
 
-Do not upload local database files, private_config.json, API keys, update_config.json, Corestats snapshots, roster cache, or match data. Keep START_BRAWL_IQ.command on your Mac.
+Replace these files at the repository root: index.html, server.py, updater.py, VERSION, and build_update_manifest.py.
+Then open the existing updates folder and replace updates/manifest.json.
+Commit all changes to main. Do NOT upload this ZIP as a single file.
 
-Recommendation rules in this release:
-- Map shortlist: >=1.5% Masters-to-Pro mode pick rate, plus published exact-map top-five evidence (or imported Pro map snapshot with >=15 appearances and win data).
-- Safe picks: up to 3; >=1.5% Masters-to-Pro mode pick rate plus exact-map win-rate evidence; rank prioritizes usage, then win rate, then draft fit.
-- Risky picks: up to 2; >=1.0% Masters-to-Pro usage plus 55%+ exact-map win rate or a published map-counter result. Local matchups alone cannot qualify.
-- Ban suggestions: >=1.5% competitive usage; rank prioritizes usage and imported Pro ban rate before map fit/counter context.
-- Draft recommendations and draft-ranked picker sorting remain hidden until all six bans are complete.
-- Data Lab's removed scanned-player section stays removed; background scanning remains intact.
+The normal BRAWL IQ updater installs only the four files listed in updates/manifest.json.
+The manifest checksums are generated for this exact release. Do not edit any release files
+after building the manifest unless you run build_update_manifest.py again.
 
-Competitive mode-rate snapshot is dated 2026-11-29; do not represent it as live data.
+Keep your local START_BRAWL_IQ.command, database, private_config.json, API key, player
+roster, match database, and Corestats snapshots. They are not part of this public release.
+
+This is an alpha build; statistics and recommendation coverage depend on the available competitive sample.
