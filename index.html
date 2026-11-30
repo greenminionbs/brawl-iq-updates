@@ -797,10 +797,16 @@
     const signal=clamp(.50*winSignal+.32*pickSignal+.18*tierSignal,.2,.8);
     return {hasData:true,score,winRate,pickRate,rawSignal:rawTierSignal,rawWinSignal,rawPickSignal,winSignal,pickSignal,tierSignal,reliability,signal};
   }
+  let corestatsSnapshotListRef=null;
+  let corestatsSnapshotLookup=new Map();
   function corestatsSnapshotFor(mapName,modeName){
-    const rows=(Array.isArray(state.corestatsSnapshots)?state.corestatsSnapshots:[]).filter(x=>normalize(x.map)===normalize(mapName)&&normalize(x.mode)===normalize(modeName));
+    const snapshots=Array.isArray(state.corestatsSnapshots)?state.corestatsSnapshots:[];
+    if(snapshots!==corestatsSnapshotListRef){corestatsSnapshotListRef=snapshots;corestatsSnapshotLookup=new Map();}
+    const key=[normalize(mapName),normalize(modeName)].join('\u001e');
+    if(corestatsSnapshotLookup.has(key))return corestatsSnapshotLookup.get(key);
+    const rows=snapshots.filter(x=>normalize(x.map)===normalize(mapName)&&normalize(x.mode)===normalize(modeName));
     rows.sort((a,b)=>String(b.asOf||'').localeCompare(String(a.asOf||''))||Number(a.windowDays||30)-Number(b.windowDays||30));
-    return rows[0]||null;
+    const selected=rows[0]||null;corestatsSnapshotLookup.set(key,selected);return selected;
   }
   function corestatsRowMetrics(snapshot,row){
     const wins=Number(row.wins||0),losses=Number(row.losses||0);
@@ -813,12 +819,19 @@
     const metaScore=pickRate*winRate/24; // Combined pick-frequency and win-rate meta formula, using a low-sample-smoothed WR.
     return {...row,played,rawWinRate:rawWr,displayWinRate:rawWr,hasWinData:rawWr!==null,smoothedWinRate:winRate,metaScore};
   }
+  const corestatsRankCache=new WeakMap();
+  function corestatsRankings(snapshot){
+    let ranked=corestatsRankCache.get(snapshot);if(ranked)return ranked;
+    const all=snapshot.brawlers.map(x=>corestatsRowMetrics(snapshot,x)).sort((a,b)=>b.metaScore-a.metaScore||b.played-a.played);
+    const byName=new Map(all.map((metric,index)=>[normalize(metric.name),{metric,rank:index+1}]));
+    ranked={byName,total:all.length};corestatsRankCache.set(snapshot,ranked);return ranked;
+  }
   function corestatsMapFor(name,mapName,modeName=state.selectedMode){
     const snapshot=corestatsSnapshotFor(mapName,modeName);if(!snapshot)return null;
-    const row=snapshot.brawlers.find(x=>normalize(x.name)===normalize(name));if(!row)return {hasData:false,importedSnapshot:true,snapshot,signal:.5};
-    const all=snapshot.brawlers.map(x=>corestatsRowMetrics(snapshot,x)).sort((a,b)=>b.metaScore-a.metaScore||b.played-a.played);
-    const index=all.findIndex(x=>normalize(x.name)===normalize(name));const metric=all[index];
-    const percentile=all.length<=1?.5:1-index/(all.length-1);
+    const ranking=corestatsRankings(snapshot);
+    const found=ranking.byName.get(normalize(name));if(!found)return {hasData:false,importedSnapshot:true,snapshot,signal:.5};
+    const metric=found.metric,row=metric,index=found.rank-1;
+    const percentile=ranking.total<=1?.5:1-index/(ranking.total-1);
     const confidence=metric.played/(metric.played+10);
     const ageDays=Math.max(0,(Date.now()-new Date(snapshot.asOf||Date.now()).getTime())/86400000);
     const freshness=clamp(1-ageDays/45,.25,1);
@@ -947,7 +960,7 @@
       state.maps=buildCurrentRankedMapPool(mp.list||[]);
       $('apiDot').className='dot live'; $('apiStatus').textContent='GAME DATA CONNECTED';
       $('statBrawlers').textContent=state.brawlers.length; $('statMaps').textContent=state.maps.length;
-      populateSelectors(); renderBrawlerPicker(); renderRecommendations(); renderRoster(); renderMaps(); renderDataStats();
+      populateSelectors(); renderRecommendations(); renderRoster(); renderMaps(); renderDataStats();
     }catch(err){
       $('apiDot').className='dot off'; $('apiStatus').textContent='DATA FEED OFFLINE';
       $('brawlerGrid').innerHTML='<div class="empty-state" style="grid-column:1/-1">Could not connect to BrawlAPI. Check your internet connection and reload this page.</div>';
@@ -979,15 +992,26 @@
     const opts=relevant;
     $('mapSelect').innerHTML=opts.map(m=>`<option value="${safe(m.id)}">${safe(m.name)}</option>`).join('') || '<option value="">No maps listed</option>';
     state.selectedMap=String(opts[0]?.id||''); $('mapSelect').value=state.selectedMap;
-    renderRecommendations();
   }
-  $('modeSelect').addEventListener('change',e=>{state.selectedMode=e.target.value;updateMapsForMode();$('statMode').textContent=(state.modes.find(m=>m.name===state.selectedMode)?.name||'MANUAL').toUpperCase();renderBrawlerPicker();renderBanRecommendations();renderMaps();});
-  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
+  // Mode changes only refresh the draft view. The separate Maps page is not
+  // rebuilt here; doing so scanned and rendered the entire map pool on each change.
+  let modeRefreshToken=0;
+  $('modeSelect').addEventListener('change',e=>{
+    state.selectedMode=e.target.value;
+    updateMapsForMode();
+    $('statMode').textContent=(state.modes.find(m=>m.name===state.selectedMode)?.name||'MANUAL').toUpperCase();
+    $('recIntro').textContent=`Updating complete draft analysis for ${state.selectedMode}…`;
+    const token=++modeRefreshToken;
+    // Let the selected mode and new map list paint immediately. If the user
+    // changes mode again before the refresh starts, skip the stale calculation.
+    requestAnimationFrame(()=>{if(token===modeRefreshToken)renderRecommendations();});
+  });
+  $('mapSelect').addEventListener('change',e=>{state.selectedMap=e.target.value;renderRecommendations();});
   $('turnSelect').addEventListener('change',e=>{
     if(state.pickHistory.length&&!confirm('Changing first-pick side will reset the current picks. Keep the bans and change the pick order?')){e.target.value=state.turn;return;}
-    state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+    state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();updateDraftControls();renderRecommendations();
   });
-  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();$('brawlerSearch')?.focus();});
+  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderRecommendations();$('brawlerSearch')?.focus();});
   $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBanRecommendations();});
   $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
   $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
@@ -1062,10 +1086,10 @@
     state.blue=state.pickHistory.filter(x=>x.side==='blue').map(x=>x.id);
     state.red=state.pickHistory.filter(x=>x.side==='red').map(x=>x.id);
   }
-  function renderBrawlerPicker(){
+  function renderBrawlerPicker(records=null){
     const search=$('brawlerSearch');if(!search)return;
     const q=normalize(search.value);const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'';const mode=state.selectedMode||'';
-    const metaRows=mapBrawlerStats(prepareEvidenceRecords(),map,mode);const metaByName=new Map(metaRows.map(x=>[normalize(x.name),x]));
+    const metaRows=mapBrawlerStats(records||prepareEvidenceRecords(),map,mode);const metaByName=new Map(metaRows.map(x=>[normalize(x.name),x]));
     const nextSide=recommendationSide()||'blue';
     const accountRestricted=state.action==='pick'&&state.accountMode==='account'&&nextSide==='blue';
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
@@ -1104,7 +1128,7 @@
       const removed=state.bans.pop();setBanSide(removed.side);toast('Undid the last ban.');
     }else{toast('There is no draft entry to undo.');return;}
     const undo=$('undoDraftEntry');if(undo)undo.disabled=!(state.bans.length||state.pickHistory.length);
-    renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+    renderDraftBoard();updateDraftControls();renderRecommendations();
   }
   function addToDraft(b){
     if(state.action==='ban'){
@@ -1131,7 +1155,7 @@
     }
     const search=$('brawlerSearch');const keepSearchFocus=document.activeElement===search;
     if(search)search.value='';
-    renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+    renderDraftBoard();updateDraftControls();renderRecommendations();
     if(keepSearchFocus&&search)search.focus();
   }
   function renderBanList(){
@@ -1157,7 +1181,7 @@
       for(let i=0;i<state.pickHistory.length;i++){if(state.pickHistory[i].side===side){if(occurrence===index){historyIndex=i;break;}occurrence++;}}
       if(historyIndex>=0){const removed=state.pickHistory.splice(historyIndex,1)[0];for(let h=state.draftEntryHistory.length-1;h>=0;h--){const event=state.draftEntryHistory[h];if(event.type==='pick'&&event.side===removed.side&&String(event.id)===String(removed.id)){state.draftEntryHistory.splice(h,1);break;}}}
       else state[side].splice(index,1);
-      rebuildTeamsFromHistory();renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();
+      rebuildTeamsFromHistory();renderDraftBoard();updateDraftControls();renderRecommendations();
     });
   }
   function updateDraftControls(){
@@ -1180,7 +1204,7 @@
       else $('draftTurnBanner').textContent='DRAFT COMPLETE · ALL SIX PICKS ARE LOCKED';
     }
   }
-  $('clearDraft').onclick=()=>{state.blue=[];state.red=[];state.bans=[];state.pickHistory=[];state.draftEntryHistory=[];state.action='ban';state.side='blue';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();toast('Draft reset.');};
+  $('clearDraft').onclick=()=>{state.blue=[];state.red=[];state.bans=[];state.pickHistory=[];state.draftEntryHistory=[];state.action='ban';state.side='blue';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x.dataset.side==='blue'));renderDraftBoard();updateDraftControls();renderRecommendations();toast('Draft reset.');};
   function sameName(team,name){const target=normalize(name);return (team||[]).some(x=>normalize(x)===target);}
   const matchMapKey=m=>m._mapKey??normalize(m.map);
   const matchModeKey=m=>m._modeKey??normalize(m.mode);
@@ -1199,8 +1223,33 @@
     const ageDays=Math.max(0,(Date.now()-timestamp)/86400000);
     const ageWeight=Math.max(.02,Math.pow(.5,ageDays/30));return ageWeight; // rankTier is a current-profile proxy, not a match-time rank snapshot.
   }
+  let preparedEvidenceCache={apiRef:null,localRef:null,apiLength:-1,localLength:-1,records:null};
+  const evidenceIndexCache=new WeakMap();
   function prepareEvidenceRecords(){
-    return evidenceMatchRecords().map(m=>({...m,_mapKey:normalize(m.map),_modeKey:normalize(m.mode),_teamAKeys:(m.teamA||[]).map(normalize),_teamBKeys:(m.teamB||[]).map(normalize),_recencyWeight:matchRecencyWeight(m)}));
+    const apiRef=state.apiMatches,localRef=state.matches;
+    if(preparedEvidenceCache.records&&preparedEvidenceCache.apiRef===apiRef&&preparedEvidenceCache.localRef===localRef&&preparedEvidenceCache.apiLength===apiRef.length&&preparedEvidenceCache.localLength===localRef.length)
+      return preparedEvidenceCache.records;
+    const records=evidenceMatchRecords().map(m=>({...m,_mapKey:normalize(m.map),_modeKey:normalize(m.mode),_teamAKeys:(m.teamA||[]).map(normalize),_teamBKeys:(m.teamB||[]).map(normalize),_recencyWeight:matchRecencyWeight(m)}));
+    preparedEvidenceCache={apiRef,localRef,apiLength:apiRef.length,localLength:localRef.length,records};
+    return records;
+  }
+  function evidenceIndexes(records){
+    let cached=evidenceIndexCache.get(records);if(cached)return cached;
+    const byBrawler=new Map(),byPair=new Map(),byMode=new Map(),byMapMode=new Map();
+    const push=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
+    for(const m of records){
+      const mode=m._modeKey??normalize(m.mode),map=m._mapKey??normalize(m.map);
+      push(byMode,mode,m);push(byMapMode,`${map}\u001f${mode}`,m);
+      const a=[...new Set(m._teamAKeys||(m.teamA||[]).map(normalize))],b=[...new Set(m._teamBKeys||(m.teamB||[]).map(normalize))];
+      for(const name of [...a,...b])push(byBrawler,name,m);
+      // Keep both directions so pair lookups only scan matches where the two
+      // Brawlers actually faced one another, without dropping any evidence.
+      for(const left of a)for(const right of b){
+        push(byPair,`${left}\u001f${right}`,m);push(byPair,`${right}\u001f${left}`,m);
+      }
+    }
+    cached={byBrawler,byPair,byMode,byMapMode,baselineCache:new Map(),pairCache:new Map(),teamCache:new Map(),mapStatsCache:new Map()};
+    evidenceIndexCache.set(records,cached);return cached;
   }
   function countBrawlerResults(records,name,filterFn=()=>true){
     let games=0,wins=0,losses=0,draws=0,effectiveGames=0,effectiveWins=0,effectiveLosses=0;
@@ -1209,22 +1258,31 @@
     return {games,wins,losses,draws,decisive,effectiveGames,effectiveWins,effectiveLosses,effectiveDecisive,rate:effectiveDecisive?(effectiveWins+5)/(effectiveDecisive+10):.5,rawRate:decisive?wins/decisive:.5,confidence:effectiveDecisive/(effectiveDecisive+20)};
   }
   function candidateBaseline(candidateName,records,mapName,modeName,excludeEnemyName=''){
+    const indexes=evidenceIndexes(records);
+    const cacheKey=[normalize(candidateName),normalize(mapName),normalize(modeName),normalize(excludeEnemyName)].join('\u001e');
+    const cached=indexes.baselineCache.get(cacheKey);if(cached)return cached;
+    const candidateRecords=indexes.byBrawler.get(normalize(candidateName))||[];
     const notFacingExcluded=m=>{
       if(!excludeEnemyName)return true;
       const result=brawlerSideResult(m,candidateName);if(!result)return true;
       const opposingTeam=result.side==='A'?m.teamB:m.teamA;
       return !sameName(opposingTeam,excludeEnemyName);
     };
-    const exact=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m)&&matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName));
-    const mode=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m)&&matchModeKey(m)===normalize(modeName));
-    const overall=countBrawlerResults(records,candidateName,m=>notFacingExcluded(m));
+    const exact=countBrawlerResults(candidateRecords,candidateName,m=>notFacingExcluded(m)&&matchMapKey(m)===normalize(mapName)&&matchModeKey(m)===normalize(modeName));
+    const mode=countBrawlerResults(candidateRecords,candidateName,m=>notFacingExcluded(m)&&matchModeKey(m)===normalize(modeName));
+    const overall=countBrawlerResults(candidateRecords,candidateName,m=>notFacingExcluded(m));
     let source=exact.decisive>=12?exact:mode.decisive>=25?mode:overall.decisive>=40?overall:exact.decisive?exact:mode.decisive?mode:overall;
-    return {rate:source.rate,games:source.games,decisive:source.decisive,effectiveGames:source.effectiveGames,effectiveDecisive:source.effectiveDecisive,scope:source===exact?'map + mode':source===mode?'mode-wide':source===overall?'all collected matches':'neutral prior'};
+    const result={rate:source.rate,games:source.games,decisive:source.decisive,effectiveGames:source.effectiveGames,effectiveDecisive:source.effectiveDecisive,scope:source===exact?'map + mode':source===mode?'mode-wide':source===overall?'all collected matches':'neutral prior'};
+    indexes.baselineCache.set(cacheKey,result);return result;
   }
   function pairEvidence(candidateName,enemyName,records,mapName,modeName,baseline){
+    const indexes=evidenceIndexes(records);
+    const cacheKey=[normalize(candidateName),normalize(enemyName),normalize(mapName),normalize(modeName),Number(baseline.rate).toFixed(8)].join('\u001e');
+    const cached=indexes.pairCache.get(cacheKey);if(cached)return cached;
     const make=()=>({games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0});
     const exact=make(),modeOther=make(),otherModes=make();
-    for(const m of records){
+    const pairRecords=indexes.byPair.get(`${normalize(candidateName)}\u001f${normalize(enemyName)}`)||[];
+    for(const m of pairRecords){
       const candidateResult=brawlerSideResult(m,candidateName);if(!candidateResult)continue;
       const opposingTeam=candidateResult.side==='A'?m.teamB:m.teamA;
       if(!sameName(opposingTeam,enemyName))continue;
@@ -1241,22 +1299,30 @@
     const confidence=1-Math.exp(-(exactDecisive/7+modeDecisive/20+otherDecisive/50));
     const fit=clamp(.5+(estimate-baseline.rate)*1.55,.15,.85);
     const total=exact.games+modeOther.games+otherModes.games;
-    return {estimate,fit,confidence,total,exactGames:exact.games,exactWins:exact.wins,exactDraws:exact.draws,modeGames:modeOther.games,modeWins:modeOther.wins,modeDraws:modeOther.draws,otherGames:otherModes.games,otherWins:otherModes.wins,otherDraws:otherModes.draws,baseline:baseline.rate};
+    const result={estimate,fit,confidence,total,exactGames:exact.games,exactWins:exact.wins,exactDraws:exact.draws,modeGames:modeOther.games,modeWins:modeOther.wins,modeDraws:modeOther.draws,otherGames:otherModes.games,otherWins:otherModes.wins,otherDraws:otherModes.draws,baseline:baseline.rate};
+    indexes.pairCache.set(cacheKey,result);return result;
   }
   function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
   function exactTeamEvidence(candidateName,allyNames,records,mapName,modeName){
     if(allyNames.length<2)return {games:0,wins:0,draws:0,rate:.5,confidence:0};
-    const target=[candidateName,...allyNames].map(normalize).sort().join('|');let games=0,wins=0,draws=0,effectiveWins=0,effectiveLosses=0;
-    for(const m of records){if(matchMapKey(m)!==normalize(mapName)||matchModeKey(m)!==normalize(modeName))continue;
+    const indexes=evidenceIndexes(records);
+    const target=[candidateName,...allyNames].map(normalize).sort().join('|');
+    const cacheKey=[target,normalize(mapName),normalize(modeName)].join('\u001e');
+    const cached=indexes.teamCache.get(cacheKey);if(cached)return cached;
+    let games=0,wins=0,draws=0,effectiveWins=0,effectiveLosses=0;
+    const candidateRecords=indexes.byBrawler.get(normalize(candidateName))||[];
+    for(const m of candidateRecords){if(matchMapKey(m)!==normalize(mapName)||matchModeKey(m)!==normalize(modeName))continue;
       for(const [team,side] of [[m.teamA,'A'],[m.teamB,'B']]){
         const names=[...new Set((team||[]).map(normalize))].sort().join('|');if(names!==target)continue;
         games++;const w=matchRecencyWeight(m);if(m.winner==='D')draws++;else if(m.winner===side){wins++;effectiveWins+=w;}else effectiveLosses+=w;
       }
     }
-    const decisive=games-draws,eff=effectiveWins+effectiveLosses;return {games,wins,draws,rate:eff?(effectiveWins+3)/(eff+6):.5,confidence:1-Math.exp(-eff/8)};
+    const decisive=games-draws,eff=effectiveWins+effectiveLosses;
+    const result={games,wins,draws,rate:eff?(effectiveWins+3)/(eff+6):.5,confidence:1-Math.exp(-eff/8)};
+    indexes.teamCache.set(cacheKey,result);return result;
   }
   function empiricalStats(b, enemyIds, mapName, modeName, allyIds, records){
-    const maps=records.filter(x=>matchMapKey(x)===normalize(mapName)&&matchModeKey(x)===normalize(modeName));
+    const maps=evidenceIndexes(records).byMapMode.get(`${normalize(mapName)}\u001f${normalize(modeName)}`)||[];
     const mapStats=countBrawlerResults(maps,b.name);
     const baseline=candidateBaseline(b.name,records,mapName,modeName);
     const enemyMatchups=[];
@@ -1361,8 +1427,11 @@
     return {score,meta,mapMeta,metaSignal:Math.round(modeSignal*100),mapSignal:Math.round(mapSignal*100),popularitySignal:Math.round(popularitySignal*100),synergySignal:Math.round(synergySignal*100),compositionSignal:Math.round(compositionSignal*100),counter:Math.round(counterFit*100),counterConfidence,publicMatchups,futureCounter:future,futurePenalty:Math.round(futurePenalty*10)/10,stats,evidence,conf,pickNumber,pickProfile,currentTeam,weights};
   }
   function mapBrawlerStats(records,mapName,modeName){
-    const mapRecords=records.filter(m=>(!mapName||matchMapKey(m)===normalize(mapName))&&(!modeName||matchModeKey(m)===normalize(modeName)));
-    const modeRecords=records.filter(m=>!modeName||matchModeKey(m)===normalize(modeName));
+    const index=evidenceIndexes(records);
+    const cacheKey=[normalize(mapName),normalize(modeName)].join('\u001e');
+    const cached=index.mapStatsCache.get(cacheKey);if(cached)return cached;
+    const modeRecords=modeName?(index.byMode.get(normalize(modeName))||[]):records;
+    const mapRecords=mapName&&modeName?(index.byMapMode.get(`${normalize(mapName)}\u001f${normalize(modeName)}`)||[]):modeName?modeRecords:records.filter(m=>!mapName||matchMapKey(m)===normalize(mapName));
     const buckets=new Map(),modePicks=new Map();
     for(const m of modeRecords){
       const seen=new Set();
@@ -1372,13 +1441,14 @@
       const seen=new Set();
       for(const [side,team] of [['A',m.teamA],['B',m.teamB]])for(const name of team||[]){const key=normalize(name);if(!key||seen.has(key))continue;seen.add(key);if(!buckets.has(key))buckets.set(key,{name,games:0,wins:0,losses:0,draws:0,effectiveWins:0,effectiveLosses:0});const row=buckets.get(key);row.games++;const weight=matchRecencyWeight(m);if(m.winner==='D')row.draws++;else if(m.winner===side){row.wins++;row.effectiveWins+=weight;}else{row.losses++;row.effectiveLosses+=weight;}}
     }
-    return [...buckets.entries()].map(([key,row])=>{
+    const result=[...buckets.entries()].map(([key,row])=>{
       const decisive=row.wins+row.losses,eff=row.effectiveWins+row.effectiveLosses;
       const rate=eff?(row.effectiveWins+10)/(eff+20):.5;
       const mapPickRate=mapRecords.length?row.games/mapRecords.length:0;
       const modePickRate=modeRecords.length?(modePicks.get(key)||0)/modeRecords.length:0;
       return {...row,decisive,rate,rawRate:decisive?row.wins/decisive:.5,pickRate:mapPickRate,modePickRate,confidence:eff/(eff+20),totalMapMatches:mapRecords.length};
     }).sort((a,b)=>b.rate-a.rate||b.games-a.games);
+    index.mapStatsCache.set(cacheKey,result);return result;
   }
   // Competitive recommendation gates. All percentages are pick-rate percentages.
   // Local tracked matches can inform composition context, but never qualify usage or map evidence.
@@ -1900,7 +1970,7 @@
     const pickProfile=draftPickProfile(nextPickNumber);
     $('recIntro').textContent=pickPhaseOpen?`${focusLabel} · PICK ${nextPickNumber}/6 · ${map} · ${mode} · ${allyCount} teammate picks · ${enemies} revealed enemy picks${rosterLabel}${!bansComplete?` · ${state.bans.length}/6 bans entered`:''}`:`BAN PHASE · ${state.bans.length}/6 bans entered · switch to PICK PHASE whenever you are ready`;
     const strategyNote=$('pickStrategyNote');if(strategyNote)strategyNote.textContent=pickPhaseOpen?'Three safe picks prioritize established competitive usage and win rate. Two risky picks highlight strong map or matchup upside. Recommendations update as more bans are added.':'Pick suggestions stay hidden while you are in BAN PHASE. Switch to PICK PHASE whenever you want to start selecting.';
-    renderBrawlerPicker();
+    renderBrawlerPicker(records);
     if(!pickPhaseOpen){
       $('recommendationList').innerHTML='<div class="empty-state">You are in BAN PHASE. Switch to PICK PHASE whenever you want to start selecting; your picks and bans will be kept.</div>';
       $('draftBreakdown').innerHTML='<b>Ban phase active</b><div>Switch to PICK PHASE at any time. Recommendations will use the bans entered so far.</div>';
@@ -2317,7 +2387,7 @@
   refreshCollector(true);setInterval(()=>refreshCollector(false),12000);
 
   // Draft board event delegation for buttons added during render.
-  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;const removed=state.bans.find(item=>String(item.id)===String(b.dataset.unban));state.bans=state.bans.filter(item=>String(item.id)!==String(b.dataset.unban));if(removed){for(let h=state.draftEntryHistory.length-1;h>=0;h--){const event=state.draftEntryHistory[h];if(event.type==='ban'&&event.side===removed.side&&String(event.id)===String(removed.id)){state.draftEntryHistory.splice(h,1);break;}}}renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();renderBanRecommendations();});
+  $('banList').addEventListener('click',e=>{const b=e.target.closest('[data-unban]');if(!b)return;const removed=state.bans.find(item=>String(item.id)===String(b.dataset.unban));state.bans=state.bans.filter(item=>String(item.id)!==String(b.dataset.unban));if(removed){for(let h=state.draftEntryHistory.length-1;h>=0;h--){const event=state.draftEntryHistory[h];if(event.type==='ban'&&event.side===removed.side&&String(event.id)===String(removed.id)){state.draftEntryHistory.splice(h,1);break;}}}renderDraftBoard();updateDraftControls();renderRecommendations();});
   $('banRecommendations').addEventListener('click',e=>{const b=e.target.closest('[data-ban-suggest]');if(!b||b.disabled)return;const candidate=state.brawlers.find(x=>String(x.id)===String(b.dataset.banSuggest));if(!candidate)return;state.action='ban';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='ban'));updateDraftControls();addToDraft(candidate);});
   loadMatches();renderDataStats();updateDraftControls();loadGameData();
 })();

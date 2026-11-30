@@ -44,3 +44,13 @@ RAPID DRAFT ENTRY — LIVE MATCH WORKFLOW
 9. Undo last entry (or Ctrl/Cmd+Z outside form fields) reverses the most recent ban or pick in actual entry order, even when you have switched phases several times.
 
 The phase selector is always user-controlled. Completing all six bans while in BAN PHASE still automatically opens PICK PHASE as a convenience, but you never have to finish all bans before starting picks.
+
+
+MODE-SELECTION RESPONSIVENESS CORRECTION
+- Based specifically on the flexible ban/pick draft release. Changing the Game mode selector now updates the selected mode label and map dropdown immediately, then schedules the complete draft refresh for the next browser animation frame. Rapid mode changes are coalesced so obsolete intermediate refreshes are skipped.
+- Selecting a mode no longer re-renders the separate full Maps page. The Maps page still renders normally when opened from navigation or when its own filter changes.
+- Removed duplicate calls: the mode change now runs one full recommendation refresh, which already refreshes the Brawler picker, ban recommendations, opponent threats, and match intelligence. Map selection, phase switches, side changes, undo, clear and unban actions were also consolidated so they do not render the same panels twice.
+- Prepared match evidence is reused until the underlying API/local match arrays or their lengths change. Lossless indexes by Brawler, opposing Brawler pair, mode and map/mode replace repeated full-history scans. Per-evidence caches reuse candidate baselines, pair evidence, exact-team evidence and map statistics. Imported Corestats snapshot lookup and sorted rankings are cached.
+- These are computation-reuse changes only. No Brawler candidates are removed, no thresholds or scoring weights are changed, and full future-counter simulation remains enabled. The Maps page and complete draft analyses remain available.
+
+This release's internal updater version is ALPHA-GREENMINION-20261130-INSTANT-MODE-ANALYSIS. Public product branding remains “DRAFT INTELLIGENCE · GREENMINION” and the UI continues to label the release simply “ALPHA.”
