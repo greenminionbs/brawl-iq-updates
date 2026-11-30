@@ -55,7 +55,6 @@
 .threat-pick small{grid-column:2;text-align:left;font-size:9px;color:#9eb1c8;line-height:1.45}
 .threat-reason{grid-column:2;font-size:8px;color:#e5c98f;line-height:1.4;margin-top:-2px}
 /* BotDrafts-inspired workflow: current turn, map meta, pick reasons and searchable evidence. */
-.picker-sort{min-width:150px;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:8px 10px;border-radius:8px;font-size:10px;font-weight:800}
 .brawler-tile .tile-meta{display:block;margin-top:3px;font-size:8px;line-height:1.3;color:#8fe3ee;white-space:normal;overflow:visible}
 .brawler-tile .tile-sample{display:block;font-size:7px;color:#8194ad;margin-top:1px}
 .rec-card{grid-template-columns:52px minmax(0,1fr);align-items:start}
@@ -88,7 +87,7 @@
 .pro-roster-row small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
 .pro-roster-remove{border:1px solid rgba(255,107,127,.25);color:#ff9cab;background:rgba(255,107,127,.06);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:10px}
 @media(max-width:650px){.pro-roster-grid{grid-template-columns:1fr 1fr}.pro-roster-grid button{grid-column:1/-1}}
-@media(max-width:750px){.rec-reasons{grid-template-columns:1fr}.picker-sort{width:100%}}
+@media(max-width:750px){.rec-reasons{grid-template-columns:1fr}}
 
 
 .ranked-profile{margin:12px 0;padding:10px;border:1px solid rgba(77,217,245,.16);border-radius:10px;background:rgba(8,16,28,.52)}
@@ -173,7 +172,6 @@
 .sidebar-picker .picker-head{display:grid;grid-template-columns:1fr;align-items:stretch;gap:8px}
 .sidebar-picker .picker-filters{gap:4px}
 .sidebar-picker .filter-btn{padding:6px 7px;font-size:8px}
-.sidebar-picker .picker-sort{max-width:100%;width:100%;border:1px solid var(--line);background:#0d1727;color:var(--text);padding:9px 10px;border-radius:8px}
 .sidebar-picker .brawler-grid{grid-template-columns:1fr;gap:5px;max-height:390px;overflow:auto;padding:2px 3px 5px 0}
 .sidebar-picker .brawler-tile{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:repeat(4,auto);align-items:center;column-gap:8px;text-align:left;padding:6px 28px 6px 7px;min-height:57px}
 .sidebar-picker .brawler-tile img{grid-column:1;grid-row:1 / span 4;width:40px;height:42px;margin:0;max-width:none}
@@ -311,11 +309,11 @@
     </div>
     <aside class="panel sidebar-picker-panel">
       <div class="picker sidebar-picker">
-        <div class="picker-section-head"><div class="panel-title">Brawler selection</div><div class="panel-kicker">Ranked by fit for the live draft. Search any Brawler.</div></div>
-        <div class="picker-head"><div class="search-wrap"><span class="search-icon">⌕</span><input id="brawlerSearch" class="searchbox" type="search" placeholder="Search Brawlers…"></div><div class="picker-filters" id="classFilters"><button class="filter-btn active" data-class="All">ALL</button><button class="filter-btn" data-class="Tank">TANK</button><button class="filter-btn" data-class="Marksman">MARKSMAN</button><button class="filter-btn" data-class="Assassin">ASSASSIN</button><button class="filter-btn" data-class="Support">SUPPORT</button><button class="filter-btn" data-class="Controller">CONTROL</button><button class="filter-btn" data-class="Damage Dealer">DAMAGE</button><button class="filter-btn" data-class="Artillery">ARTILLERY</button></div><select id="pickerSort" class="picker-sort" aria-label="Sort Brawlers"><option value="bestForDraft">Best for this draft</option><option value="mapMeta">Pro meta on this map</option><option value="mapPopularity">Most played locally</option><option value="mapWinRate">Best local map results</option><option value="name">Name A–Z</option></select></div>
+        <div class="picker-section-head"><div class="panel-title">Brawler selection</div><div class="panel-kicker">Brawlers are listed alphabetically A–Z. Search or filter by class to find any Brawler.</div></div>
+        <div class="picker-head"><div class="search-wrap"><span class="search-icon">⌕</span><input id="brawlerSearch" class="searchbox" type="search" placeholder="Search Brawlers…"></div><div class="picker-filters" id="classFilters"><button class="filter-btn active" data-class="All">ALL</button><button class="filter-btn" data-class="Tank">TANK</button><button class="filter-btn" data-class="Marksman">MARKSMAN</button><button class="filter-btn" data-class="Assassin">ASSASSIN</button><button class="filter-btn" data-class="Support">SUPPORT</button><button class="filter-btn" data-class="Controller">CONTROL</button><button class="filter-btn" data-class="Damage Dealer">DAMAGE</button><button class="filter-btn" data-class="Artillery">ARTILLERY</button></div></div>
         <div id="brawlerGrid" class="brawler-grid"><div class="skeleton" style="grid-column:1/-1;height:220px"></div></div>
         <div id="pickerMore" class="picker-more"></div>
-        <div class="panel-kicker" style="margin-top:10px">Top options are ranked for the live draft. Search to jump to any Brawler, or reveal the full roster.</div>
+        <div class="panel-kicker" style="margin-top:10px">The roster stays alphabetical A–Z. Search and class filters narrow the list without changing its order.</div>
       </div>
     </aside>
   </div>
@@ -984,7 +982,6 @@
   $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBanRecommendations();});
   $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
   $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
-  $('pickerSort').addEventListener('change',renderBrawlerPicker);
   $('pickerMore').addEventListener('click',e=>{if(e.target.closest('[data-show-all-brawlers]')){state.showAllBrawlers=true;renderBrawlerPicker();}});
   function isBanned(id){return state.bans.some(x=>String(x.id)===String(id));}
   function isUnavailable(b){return isBanned(b.id)||state.blue.includes(b.id)||state.red.includes(b.id);}
@@ -1043,15 +1040,9 @@
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
     let list=state.brawlers.filter(b=>!isUnavailable(b)&&(!q||normalize(b.name).includes(q)||normalize(className(b)).includes(q))&&(state.filterClass==='All'||className(b).toLowerCase().includes(state.filterClass.toLowerCase()))&&(!accountRestricted||ownedP11.has(normalize(b.name))));
     const rankByName=new Map((state.draftRankings||[]).map(x=>[normalize(x.b.name),x]));
-    const sort=$('pickerSort')?.value||'bestForDraft';
-    if(sort==='bestForDraft')list.sort((a,b)=>(rankByName.get(normalize(b.name))?.score??-1)-(rankByName.get(normalize(a.name))?.score??-1)||a.name.localeCompare(b.name));
-    else if(sort==='mapMeta')list.sort((a,b)=>{const aa=proMapFor(a.name,map),bb=proMapFor(b.name,map);return (aa.hasData?aa.rank:99)-(bb.hasData?bb.rank:99)||a.name.localeCompare(b.name);});
-    else if(sort==='mapPopularity')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.pickRate||0)-(metaByName.get(normalize(a.name))?.pickRate||0)||(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
-    else if(sort==='mapWinRate')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.rate||.5)-(metaByName.get(normalize(a.name))?.rate||.5)||(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
-    else list.sort((a,b)=>a.name.localeCompare(b.name));
-    const qualified=list.filter(b=>{const r=rankByName.get(normalize(b.name));return !!r&&competitiveUsagePct(r.meta,r.mapMeta)>=MIN_RISKY_USAGE_PCT&&(hasQualifiedMapEvidence(r.mapMeta,r.meta)||(r.publicMatchups||[]).some(m=>m.outcome==='beats'));});
-    const defaultList=sort==='bestForDraft'?(state.bans.length>=6?qualified:list.slice().sort((a,b)=>a.name.localeCompare(b.name))):list;
-    const maxInitial=8;const expand=!!q||state.showAllBrawlers;const displayList=expand?list:defaultList;const shown=expand?displayList:displayList.slice(0,maxInitial);
+    // The draft roster is always alphabetical; recommendation ranking stays in the dedicated Best Picks panel.
+    list.sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
+    const maxInitial=8;const expand=!!q||state.showAllBrawlers;const displayList=list;const shown=expand?displayList:displayList.slice(0,maxInitial);
     $('brawlerGrid').innerHTML=shown.map(b=>{
       const disabled=isUnavailable(b);const banned=isBanned(b.id);const row=metaByName.get(normalize(b.name));const rank=rankByName.get(normalize(b.name));const mapMeta=proMapFor(b.name,map);
       const bansComplete=state.bans.length>=6;const usage=bansComplete&&row?`${row.games} local appearances · ${(row.rate*100).toFixed(0)}% adjusted WR · local frequency only`:'';
@@ -1059,7 +1050,7 @@
       const evidence=!bansComplete?'':row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% local support`:mapMeta.source==='Imported Pro snapshot'?`Imported Pro snapshot · ${mapMeta.windowDays} days · ${mapMeta.played} picks`:mapMeta.hasData?'Dated Masters–Pro map snapshot':'';
       return `<button class="brawler-tile ${rank&&rank.rank<=3?'top-ranked':''}" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small><small class="tile-meta">${safe(scoreText)}</small><small class="tile-sample">${safe(usage)}${evidence?' · '+safe(evidence):''}</small>${rank&&rank.rank<=3?`<i class="mini-mark rank-mark">#${rank.rank}</i>`:''}${banned?'<i class="mini-mark">BAN</i>':''}</button>`;
     }).join('')||`<div class="empty-state" style="grid-column:1/-1">${accountRestricted&&!state.accountBrawlers.length?'Load your player tag to filter to Power 11 Brawlers.':'No available Brawlers match this search.'}</div>`;
-    $('pickerMore').innerHTML=!q&&!state.showAllBrawlers&&list.length>shown.length?`<button type="button" class="btn ghost small" data-show-all-brawlers>Show all ${list.length} available Brawlers</button>`:(!q&&state.showAllBrawlers?`<span class="panel-kicker">Showing all ${list.length} available Brawlers, ranked by ${sort==='bestForDraft'?'draft fit':sort==='mapMeta'?'Masters–Pro map results':sort}.</span>`:'');
+    $('pickerMore').innerHTML=!q&&!state.showAllBrawlers&&list.length>shown.length?`<button type="button" class="btn ghost small" data-show-all-brawlers>Show all ${list.length} available Brawlers (A–Z)</button>`:(!q&&state.showAllBrawlers?`<span class="panel-kicker">Showing all ${list.length} available Brawlers alphabetically A–Z.</span>`:'');
   }
   $('brawlerGrid').addEventListener('click',e=>{const tile=e.target.closest('.brawler-tile');if(!tile||tile.disabled)return;const b=state.brawlers.find(x=>String(x.id)===tile.dataset.id);if(b)addToDraft(b);});
   function addToDraft(b){
