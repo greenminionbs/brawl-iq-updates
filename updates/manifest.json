@@ -1,10 +1,10 @@
 {
-  "version": "ALPHA-GREENMINION-20261130-ROSTER-SEARCH-MIRROR-BAN-FIX",
-  "notes": "Roster search now expands filtered results in normal page flow instead of forcing a nested scroll area; a single matching Brawler is shown in a compact, readable result card. Typing in search skips map-stat aggregation and per-Brawler Pro metadata calculations so filtering stays responsive without changing recommendation scoring. In BAN PHASE, a Brawler banned by the opposing team remains visible and can also be recorded as your team's ban. Same-team duplicate bans and bans on already-picked Brawlers remain blocked. Mirrored bans are displayed in both team ban groups, marked BOTH, and can be removed independently without clearing the other team's entry. Pick availability, ban/pick recommendation logic, thresholds, weights, future-counter analysis, mode/map responsiveness, and all saved user data behavior remain unchanged.",
+  "version": "ALPHA-GREENMINION-20261130-THREE-BEST-PICKS",
+  "notes": "Draft Best Picks now returns three recommendations whenever at least three unbanned and unpicked candidates have >=1.0% Masters\u2013Pro usage. Exact-map evidence is prioritized; remaining slots are filled from selected-mode Masters\u2013Pro usage and win-rate data with explicit MODE FALLBACK labels. Brawlers below 1.0% usage are never used as filler. Risky picks, ban recommendations, opponent threats, future-counter scoring, draft ordering, search, mirrored bans, map/mode responsiveness and all saved user data behavior remain unchanged.",
   "files": {
-    "index.html": "3de6a70ce6c761ecef042a26bee79fdcc0eb0f132f61299c539ae7b040fbe13a",
+    "index.html": "6eca94ff762465558ea1f464557852bb79bcfeea75afc9343fa880e80b21f858",
     "server.py": "d2bb305013d4ae4e6b549ee7a356b9c8cba1283c3284a7829e7661391a195fab",
     "updater.py": "ce8a11e41251ed7b6f1157135b8fccbb687558a505414b5ebc2ee43d568f1d5a",
-    "VERSION": "e148d11e84f1aab018592b3d2d6187e8a42b11acc0c57e2a5098ef56ddfb9494"
+    "VERSION": "2d410db3b1ff7201a46beaa0add3e9bdf1c08757d748e48cc7ccf5d903f39287"
   }
 }
