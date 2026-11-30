@@ -22,3 +22,25 @@ The normal BRAWL IQ updater installs only the four files listed in updates/manif
 Keep your local START_BRAWL_IQ.command, database, private_config.json, update_config.json, API key, player roster, match database, and Corestats snapshots. They are not part of this public release.
 
 This is an alpha build; statistics and recommendation coverage depend on the available competitive sample.
+
+
+RAPID DRAFT ENTRY UPDATE
+- Type a full Brawler name in the Draft Brawler search and press Enter to add it immediately; or tap a roster tile.
+- Ban Phase and Pick Phase are independent manual modes. Switch between them at any time; picks do not require six completed bans. Already-entered bans and picks remain on the board when switching.
+- Pick recommendations unlock as soon as Pick Phase is selected and update as more bans are added.
+- Ban entry automatically switches to the other team after three bans for the current side. Picks keep the configured 1-2-2-1-1-2 order regardless of when bans are entered.
+- A Brawler already picked cannot be banned; banned or picked Brawlers cannot be selected again.
+- Undo last entry follows the actual chronological order across mixed bans and picks. Ctrl/Cmd+Z also undoes the latest entry when focus is outside an input/select.
+
+RAPID DRAFT ENTRY — LIVE MATCH WORKFLOW
+1. Choose the mode, map, and which team has first pick.
+2. Enter bans in BAN PHASE, or switch to PICK PHASE immediately if the teams are ready to start picking.
+3. Switch between BAN PHASE and PICK PHASE whenever the live draft calls for it. The app keeps every valid entry when you switch.
+4. In BAN PHASE, choose the active ban side. The app automatically switches to the other team after three bans for the current side. You can return to an unfinished side if necessary.
+5. In PICK PHASE, the app assigns each pick automatically using the configured 1-2-2-1-1-2 sequence. Do not manually switch pick teams.
+6. A Brawler cannot be both picked and banned, and cannot be selected more than once.
+7. Pick recommendations appear as soon as PICK PHASE is selected. They use the bans recorded so far and refresh whenever more bans or picks are entered.
+8. To enter quickly, click a Brawler tile, or type the Brawler's full name in the search box and press Enter. The search clears and stays focused after a successful typed entry.
+9. Undo last entry (or Ctrl/Cmd+Z outside form fields) reverses the most recent ban or pick in actual entry order, even when you have switched phases several times.
+
+The phase selector is always user-controlled. Completing all six bans while in BAN PHASE still automatically opens PICK PHASE as a convenience, but you never have to finish all bans before starting picks.
