@@ -1,10 +1,10 @@
 {
-  "version": "ALPHA-GREENMINION-20261130-DRAFT-STRATEGY-BUILD-INTEL",
-  "notes": "Alpha update: public branding remains DRAFT INTELLIGENCE \u00b7 GREENMINION. The Draft Lab keeps its board-first layout, alphabetical Brawler rail, and the existing draft recommendations. Ban intelligence now has distinct first-pick and second-pick strategies: protect your projected opener by targeting evidence-backed counters when picking first, or deny the opponent's projected opener when picking second. The Opponent Threat panel shows the three strongest eligible enemy replies, scored at the opponent's projected pick position against the revealed blue composition, with map/mode evidence and supported matchup notes. Recommended builds now explain selected Gadget and Star Power functions, display the November 23 competitive option-rate comparison where available, explain the effect and tactical use of each gear priority, and distinguish individual gear rankings from a tested two-gear combination. Search, roster A\u2013Z order, map recommendations, Stats, and local data preservation remain unchanged. Local database, API credentials, launcher, player roster, match history and Corestats snapshots are not part of this update.",
+  "version": "ALPHA-GREENMINION-20261130-FLEX-BAN-PICK",
+  "notes": "Alpha update: draft phases are now user-switchable. You can alternate between Ban Phase and Pick Phase at any time without losing entries. Pick recommendations unlock when you switch into Pick Phase and update as further bans are recorded. The established 1-2-2-1-1-2 pick order is preserved, each team still has three ban slots, the ban side automatically switches after three bans, and completing all six bans while in Ban Phase still opens Pick Phase. A Brawler already picked cannot be banned; banned or picked Brawlers cannot be selected again. Undo last entry now follows actual chronological entry order across mixed bans and picks. Existing first-pick/second-pick strategy, opponent threats, build explanations, alphabetical roster, Greenminion branding, and local data preservation remain unchanged. Local database, API credentials, launcher, player roster, match history and Corestats snapshots are not part of this update.",
   "files": {
-    "index.html": "17af49e95c5d9f5422543752bb77f625ca56311f4a6e4cead82029377ca563c0",
+    "index.html": "871f111fd4347b223e212550a2c02a7dabac4d2861e6d21c97075b894714bb01",
     "server.py": "d2bb305013d4ae4e6b549ee7a356b9c8cba1283c3284a7829e7661391a195fab",
     "updater.py": "ce8a11e41251ed7b6f1157135b8fccbb687558a505414b5ebc2ee43d568f1d5a",
-    "VERSION": "603bf238096188a7391a909ff859593e0c2f388b04168850ffaec584e447e0d1"
+    "VERSION": "cee5a66a03515fef8c5805264c457671ef6c71d91a4dd353354c5693f4dfd79c"
   }
 }
