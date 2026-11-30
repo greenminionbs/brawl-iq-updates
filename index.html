@@ -359,7 +359,7 @@
   <div class="hero"><div><div class="eyebrow">06 / data operations</div><h1>Build the <span>dataset.</span></h1><p>BRAWL IQ analyzes six-player Ranked lobbies from players whose current profile median was Mythic or higher when collected. This is a current-profile proxy, not each player’s historical rank at match time. Trophy / ladder battles are never used as match evidence.</p></div><span class="tag yellow">AUTOMATIC CRAWLER</span></div>
 
   <div class="panel" style="margin-bottom:16px">
-    <div class="panel-head"><div><div class="panel-title">BRAWL IQ app updates</div><div class="panel-kicker">Once connected to the project's GitHub repository, updates download only changed app files. Your matches, API key and settings are kept separately.</div></div><span class="tag yellow" id="updateVersionBadge">ALPHA</span></div>
+    <div class="panel-head"><div><div class="panel-title">BRAWL IQ app updates</div><div class="panel-kicker">Once connected to the project's GitHub repository, updates download only changed app files. Your matches, API key and settings are kept separately.</div></div><span class="tag yellow" id="updateVersionBadge">ALPHA-9</span></div>
     <div class="collector-input-row" style="margin-bottom:10px"><input id="updateRepoInput" type="text" spellcheck="false" placeholder="GitHub repository (owner/repository)"><input id="updateBranchInput" type="text" spellcheck="false" value="main" style="max-width:130px"><button class="btn" id="saveUpdateSource">Save update source</button></div>
     <div class="collector-controls"><button class="btn primary" id="checkUpdates">↻ Check for updates</button><button class="btn" id="applyUpdate" style="display:none">Install update (restart required)</button></div>
     <div id="updateMessage" class="collector-status">Update source has not been connected yet. This is a one-time setup.</div>
@@ -465,36 +465,202 @@
   const className = b => b?.class?.name || 'Unknown';
   const brawlerByName = name => state.brawlers.find(b => normalize(b.name) === normalize(name));
   // Competitive meta prior: BrawlZone Masters-to-Pro Ranked 7-day sample, observed 2026-11-29.
-  // These are mode-level (not map-level) external priors. Local map/matchup records can move them.
+  // Current mode-specific pick rates are external only; local match history is never promoted as Pro usage.
   const COMPETITIVE_META = {
     updated: '2026-11-29',
     source: 'https://brawlzone.net/tier-list/ranked/rank/masters',
     modes: {
       'gemgrab': {
-        'bolt':[8.8,56.5,0.5], 'surge':[8.3,54.0,8.4], 'sprout':[8.0,59.0,0.2], 'mrp':[8.0,52.6,1.9], 'chuck':[7.8,55.0,0.2], 'janet':[7.8,54.7,2.9], 'emz':[7.8,52.5,2.3], 'bibi':[7.5,53.6,0.2], '8bit':[7.5,55.8,0.3],
-        'elprimo':[7.3,54.4,1.0], 'damian':[7.1,56.3,0.1], 'edgar':[7.0,51.6,1.7], 'spike':[7.0,51.4,6.0], 'ash':[6.7,52.9,1.3], 'starrnova':[6.7,52.6,1.3], 'hank':[6.6,52.0,0.3], 'tara':[6.6,52.9,0.9], 'trunk':[6.5,55.5,0.2],
-        'vince':[6.3,50.5,2.8], 'bo':[6.3,48.6,0.6], 'lou':[6.3,50.1,4.0], 'melodie':[6.2,50.2,2.8], 'mortis':[6.2,51.0,3.9], 'alli':[6.1,51.3,2.3], 'fang':[6.1,55.7,0.1], 'chester':[6.1,50.1,7.5], 'pearl':[5.9,51.0,0.6], 'ollie':[5.8,55.6,0.1], 'shelly':[5.7,51.1,0.3], 'rico':[5.5,48.6,6.6]
+        'bolt':[8.7,56.3,0.4],
+        'surge':[8.0,53.6,8.6],
+        'sprout':[6.5,54.8,0.2],
+        'mrp':[7.9,52.4,1.9],
+        'chuck':[7.5,53.4,0.2],
+        'janet':[7.7,54.8,3.0],
+        'emz':[7.9,52.9,2.4],
+        'bibi':[6.5,51.6,0.2],
+        '8bit':[6.9,54.3,0.3],
+        'elprimo':[7.6,54.5,1.0],
+        'damian':[6.6,55.6,0.1],
+        'edgar':[7.1,51.5,1.7],
+        'spike':[7.0,51.4,6.2],
+        'ash':[7.2,53.3,1.3],
+        'starrnova':[6.6,52.3,1.2],
+        'hank':[6.5,51.2,0.3],
+        'tara':[7.5,54.9,0.9],
+        'trunk':[6.5,55.5,0.2],
+        'vince':[6.4,50.9,2.9],
+        'bo':[6.3,48.8,0.7],
+        'lou':[6.5,50.7,4.1],
+        'melodie':[6.4,50.5,2.8],
+        'mortis':[6.3,51.0,4.1],
+        'alli':[6.2,51.5,2.4],
+        'fang':[6.1,55.7,0.1],
+        'chester':[6.0,50.0,7.7],
+        'pearl':[5.9,51.0,0.6],
+        'ollie':[5.8,55.6,0.1],
+        'shelly':[5.7,51.1,0.3],
+        'rico':[5.5,48.6,6.6],
+        'colette':[5.5,49.7,1.0],
+        'nori':[5.5,47.6,1.6]
       },
       'knockout': {
-        'bolt':[8.7,55.2,0.4], 'mrp':[8.2,52.6,3.2], 'edgar':[7.9,53.1,2.8], 'vince':[7.3,53.1,3.3], 'sprout':[7.3,53.7,1.9], 'brock':[7.0,52.7,8.5], 'willow':[6.9,57.5,0.0], 'melodie':[6.8,52.5,1.8], 'doug':[6.8,53.6,0.9], 'angelo':[6.5,51.3,4.4],
-        'pearl':[6.4,50.1,2.0], 'rico':[6.3,51.6,3.1], 'spike':[6.3,51.3,1.4], 'gray':[6.2,51.1,7.5], 'juju':[6.1,53.4,0.1], 'mandy':[6.1,50.1,6.7], 'janet':[6.0,56.0,0.1], 'bo':[6.0,52.2,0.0], 'amber':[5.7,50.5,2.7], 'leon':[5.7,52.4,0.6], 'emz':[5.5,51.8,0.0]
+        'bolt':[8.1,53.3,0.4],
+        'mrp':[8.2,52.5,3.2],
+        'edgar':[8.2,53.7,2.8],
+        'vince':[7.1,52.7,3.2],
+        'sprout':[7.6,54.6,1.9],
+        'brock':[7.0,52.5,8.5],
+        'willow':[6.8,57.5,0.0],
+        'melodie':[6.8,52.3,1.8],
+        'doug':[7.1,54.1,0.9],
+        'angelo':[6.6,51.4,4.4],
+        'pearl':[6.2,49.9,2.1],
+        'rico':[6.4,51.7,3.1],
+        'spike':[6.3,51.5,1.4],
+        'gray':[6.1,51.0,7.5],
+        'juju':[6.1,53.4,0.1],
+        'mandy':[6.2,50.3,6.6],
+        'janet':[5.7,54.8,0.1],
+        'bo':[6.0,52.2,0.0],
+        'amber':[5.9,50.9,2.7],
+        'leon':[5.7,52.4,0.6],
+        'emz':[5.5,51.8,0.0],
+        'rosa':[5.6,52.2,0.2],
+        'najia':[5.6,49.3,4.7],
+        'lou':[5.5,49.1,1.8]
       },
       'bounty': {
-        'bolt':[8.9,56.7,0.6], 'mrp':[8.0,52.3,2.8], 'surge':[7.9,54.6,1.6], 'vince':[7.8,54.9,2.9], 'sprout':[7.4,54.8,1.0], 'bibi':[7.0,53.7,0.1], 'emz':[7.0,55.2,0.1], 'edgar':[6.9,50.7,2.1], 'mortis':[6.8,52.4,5.3], 'melodie':[6.6,51.0,4.0], 'colette':[6.5,53.3,0.6], 'spike':[6.5,52.1,1.1],
-        'hank':[6.4,51.4,0.3], 'mandy':[6.1,50.3,6.3], 'angelo':[6.1,50.6,3.4], 'alli':[6.0,54.0,0.3], 'brock':[5.9,49.3,9.6], 'ash':[5.8,53.8,0.1], 'amber':[5.8,50.4,3.2], 'leon':[5.8,51.8,0.7], 'lou':[5.8,49.5,2.2], 'fang':[5.7,51.9,0.6], '8bit':[5.7,51.2,0.2], 'doug':[5.7,50.9,0.5], 'najia':[5.7,49.9,4.3], 'jaeyong':[5.5,54.6,0.2], 'gray':[5.5,49.0,5.2]
+        'bolt':[8.9,57.0,0.6],
+        'mrp':[7.7,51.4,2.8],
+        'surge':[7.7,54.6,1.7],
+        'vince':[7.9,55.3,2.9],
+        'sprout':[7.9,56.2,1.0],
+        'bibi':[7.0,53.7,0.1],
+        'emz':[7.0,55.2,0.1],
+        'edgar':[6.9,50.6,2.1],
+        'mortis':[7.0,52.6,5.4],
+        'melodie':[7.1,52.1,3.9],
+        'colette':[5.9,51.7,0.6],
+        'spike':[6.1,51.2,1.1],
+        'hank':[5.8,49.5,0.3],
+        'mandy':[6.3,50.8,6.3],
+        'angelo':[6.1,50.3,3.4],
+        'alli':[6.2,54.7,0.3],
+        'brock':[5.9,49.4,9.5],
+        'ash':[6.3,54.7,0.1],
+        'amber':[5.9,51.0,3.1],
+        'leon':[5.6,51.7,0.7],
+        'lou':[5.9,50.1,2.1],
+        'fang':[5.7,51.9,0.6],
+        '8bit':[6.4,53.8,0.2],
+        'doug':[5.7,50.9,0.5],
+        'najia':[5.9,50.2,4.3],
+        'jaeyong':[5.5,54.6,0.2],
+        'gray':[5.5,49.0,5.2],
+        'kaze':[5.6,51.0,1.3],
+        'lola':[5.6,56.9,0.0],
+        'piper':[5.5,50.2,5.6]
       },
       'brawlball': {
-        'hank':[8.9,57.0,1.1], 'bibi':[8.6,58.1,0.3], 'emz':[7.9,52.4,2.8], 'elprimo':[7.9,55.5,1.4], 'willow':[7.9,55.0,2.3], 'surge':[7.6,51.8,8.2], 'lou':[7.4,53.3,4.2], 'spike':[7.3,52.2,7.6], 'nita':[7.1,56.8,0.2], 'edgar':[7.0,51.3,1.9], 'ash':[6.8,53.9,0.8], 'mrp':[6.8,49.6,1.4], 'chuck':[6.7,51.1,0.3], 'melodie':[6.7,52.0,2.4], 'rico':[6.5,51.6,7.7],
-        'buster':[6.4,56.6,0.1], 'bull':[6.4,54.5,0.3], 'alli':[6.1,52.5,1.1], 'nori':[6.0,49.5,1.2], 'starrnova':[6.0,51.1,0.8], 'ziggy':[5.9,54.7,0.4], 'vince':[5.9,49.4,2.8], 'shelly':[5.9,52.1,0.2], 'frank':[5.8,53.0,0.4], 'chester':[5.8,49.3,6.4], 'meg':[5.8,54.1,0.1], 'sprout':[5.6,51.4,0.3], 'juju':[5.5,50.3,0.1], 'trunk':[5.5,53.2,0.1], 'larrylawrie':[5.5,50.9,1.4]
+        'hank':[9.2,57.1,1.1],
+        'bibi':[7.9,55.4,0.3],
+        'emz':[7.5,51.2,3.0],
+        'elprimo':[8.2,55.8,1.4],
+        'willow':[8.4,55.8,2.3],
+        'surge':[7.3,51.7,8.4],
+        'lou':[7.3,53.1,4.2],
+        'spike':[7.3,52.2,7.7],
+        'nita':[7.3,56.8,0.2],
+        'edgar':[7.1,51.4,2.0],
+        'ash':[7.2,53.9,0.8],
+        'mrp':[6.9,50.0,1.4],
+        'chuck':[6.4,49.7,0.3],
+        'melodie':[6.6,51.4,2.3],
+        'rico':[6.7,52.0,7.6],
+        'buster':[4.8,52.7,0.1],
+        'bull':[5.8,52.6,0.3],
+        'alli':[6.1,52.7,1.2],
+        'nori':[5.6,48.5,1.2],
+        'starrnova':[6.5,52.5,0.7],
+        'ziggy':[5.0,51.9,0.4],
+        'vince':[5.9,49.4,2.8],
+        'shelly':[5.1,50.3,0.2],
+        'frank':[6.6,55.3,0.4],
+        'chester':[5.9,49.6,6.3],
+        'meg':[6.0,54.6,0.1],
+        'sprout':[5.3,50.5,0.3],
+        'juju':[5.5,50.7,0.1],
+        'trunk':[5.1,52.5,0.1],
+        'larrylawrie':[6.1,52.6,1.3],
+        'barley':[5.5,49.8,1.4],
+        'sirius':[5.5,50.2,1.6]
       },
       'heist': {
-        'nori':[9.6,58.2,4.5], '8bit':[8.4,54.1,5.9], 'bolt':[8.4,54.8,0.3], 'chuck':[7.8,51.7,1.7], 'nita':[7.6,57.1,0.3], 'colette':[7.4,53.0,8.3], 'bibi':[7.3,53.2,0.4], 'melodie':[7.2,52.0,5.2], 'edgar':[6.9,50.6,1.8], 'hank':[6.8,53.8,0.1], 'meg':[6.6,56.7,0.0], 'angelo':[6.5,51.1,4.8], 'surge':[6.5,51.2,1.5],
-        'carl':[6.4,51.1,1.7], 'kaze':[6.4,51.7,4.7], 'emz':[6.3,50.9,0.4], 'rico':[6.2,51.6,2.3], 'finx':[6.0,53.8,0.6], 'spike':[6.0,50.7,1.1], 'colt':[6.0,50.8,10.9], 'alli':[5.7,51.7,1.0], 'belle':[5.7,52.7,1.2], 'bull':[5.7,52.0,0.4], 'starrnova':[5.5,50.9,0.3]
+        'nori':[9.6,58.1,4.4],
+        '8bit':[8.2,53.8,5.9],
+        'bolt':[8.4,55.0,0.2],
+        'chuck':[8.0,52.1,1.8],
+        'nita':[8.1,58.1,0.3],
+        'colette':[7.5,53.1,8.4],
+        'bibi':[7.5,53.5,0.4],
+        'melodie':[7.1,51.8,5.2],
+        'edgar':[6.8,50.5,1.8],
+        'hank':[7.1,54.5,0.1],
+        'meg':[6.9,57.5,0.0],
+        'angelo':[6.6,51.2,4.8],
+        'surge':[6.3,50.4,1.5],
+        'carl':[6.5,51.1,1.7],
+        'kaze':[6.5,51.9,4.6],
+        'emz':[6.3,50.9,0.4],
+        'rico':[6.3,51.9,2.3],
+        'finx':[6.0,53.8,0.6],
+        'spike':[5.8,50.3,1.2],
+        'colt':[6.0,50.7,10.9],
+        'alli':[5.7,51.6,0.9],
+        'belle':[5.5,52.3,1.2],
+        'bull':[5.7,52.0,0.4],
+        'starrnova':[5.5,50.9,0.3],
+        'penny':[5.4,50.9,1.7],
+        'amber':[5.4,48.7,6.7],
+        'vince':[4.9,47.0,2.0],
+        'lou':[4.8,47.1,1.8]
       },
       'hotzone': {
-        'chuck':[9.6,57.8,2.4], 'hank':[9.4,59.4,1.5], 'juju':[8.1,54.6,1.6], 'emz':[7.9,52.5,2.6], 'surge':[7.8,53.0,7.6], 'glowy':[7.6,57.2,0.3], 'mrp':[7.3,50.9,1.8], 'rt':[7.3,59.5,0.2], 'lou':[7.3,53.5,3.3], 'spike':[7.1,51.7,6.0], 'amber':[7.0,53.5,7.4], 'alli':[6.9,56.0,0.5],
-        'vince':[6.4,50.7,3.1], 'elprimo':[6.3,52.1,0.4], 'draco':[6.2,54.4,0.3], 'chester':[6.2,50.7,5.0], 'meg':[6.2,54.7,0.1], 'barley':[6.1,51.7,1.3], 'bibi':[6.1,50.4,0.3], 'nori':[6.1,49.1,2.0], 'gray':[6.1,53.0,1.3], 'bo':[6.1,47.2,1.3], 'starrnova':[6.0,50.9,0.8], 'ziggy':[5.9,55.2,0.2], 'melodie':[5.9,48.9,3.4], 'ash':[5.9,51.4,0.4], 'bolt':[5.9,47.3,0.3], 'moe':[5.8,55.2,0.3], 'rosa':[5.7,53.2,0.1], 'clancy':[5.6,53.5,0.1], 'larrylawrie':[5.6,52.4,0.6], '8bit':[5.5,48.1,1.2], 'sirius':[5.5,50.7,1.6]
-      }
+        'chuck':[9.6,58.1,2.4],
+        'hank':[9.4,59.5,1.5],
+        'juju':[8.3,54.9,1.6],
+        'emz':[7.8,52.4,2.7],
+        'surge':[7.8,53.2,7.6],
+        'glowy':[7.8,57.8,0.3],
+        'mrp':[7.3,50.8,1.8],
+        'rt':[7.0,58.7,0.2],
+        'lou':[7.3,53.3,3.3],
+        'spike':[7.0,51.7,6.0],
+        'amber':[7.1,53.7,7.4],
+        'alli':[6.9,55.9,0.5],
+        'vince':[6.2,50.2,3.0],
+        'elprimo':[6.4,52.3,0.4],
+        'draco':[6.3,54.6,0.3],
+        'chester':[6.3,51.0,5.0],
+        'meg':[6.5,55.6,0.1],
+        'barley':[6.3,52.2,1.2],
+        'bibi':[6.2,50.2,0.3],
+        'nori':[6.1,49.1,1.9],
+        'gray':[5.9,52.4,1.3],
+        'bo':[6.2,47.3,1.3],
+        'starrnova':[6.0,50.9,0.8],
+        'ziggy':[5.7,54.3,0.2],
+        'melodie':[5.8,48.6,3.4],
+        'ash':[5.8,51.1,0.4],
+        'bolt':[5.7,46.9,0.3],
+        'moe':[5.8,55.2,0.3],
+        'rosa':[5.7,53.2,0.1],
+        'clancy':[5.6,53.5,0.1],
+        'larrylawrie':[5.6,52.4,0.6],
+        '8bit':[5.6,48.2,1.2],
+        'sirius':[5.7,50.9,1.6]
+      },
     }
   };
   // Map-specific Masters-to-Pro BrawlZone snapshot, checked 2026-11-29.
@@ -776,7 +942,7 @@
     if(state.pickHistory.length&&!confirm('Changing first-pick side will reset the current picks. Keep the bans and change the pick order?')){e.target.value=state.turn;return;}
     state.turn=e.target.value;state.pickHistory=[];state.blue=[];state.red=[];renderDraftBoard();renderBrawlerPicker();updateDraftControls();renderRecommendations();
   });
-  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
+  $('draftAction').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;if(b.dataset.action==='pick'&&state.bans.length<6){toast('Complete all six bans before entering the pick phase.');return;}state.action=b.dataset.action;document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBrawlerPicker();renderRecommendations();renderBanRecommendations();});
   $('activeSide').addEventListener('click',e=>{const b=e.target.closest('button[data-side]');if(!b)return;state.side=b.dataset.side;document.querySelectorAll('#activeSide button').forEach(x=>x.classList.toggle('active',x===b));updateDraftControls();renderDraftBoard();renderBanRecommendations();});
   $('classFilters').addEventListener('click',e=>{const b=e.target.closest('button[data-class]');if(!b)return;state.filterClass=b.dataset.class;document.querySelectorAll('#classFilters button').forEach(x=>x.classList.toggle('active',x===b));renderBrawlerPicker();});
   $('brawlerSearch').addEventListener('input',renderBrawlerPicker);
@@ -845,20 +1011,21 @@
     else if(sort==='mapPopularity')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.pickRate||0)-(metaByName.get(normalize(a.name))?.pickRate||0)||(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
     else if(sort==='mapWinRate')list.sort((a,b)=>(metaByName.get(normalize(b.name))?.rate||.5)-(metaByName.get(normalize(a.name))?.rate||.5)||(metaByName.get(normalize(b.name))?.games||0)-(metaByName.get(normalize(a.name))?.games||0)||a.name.localeCompare(b.name));
     else list.sort((a,b)=>a.name.localeCompare(b.name));
-    const qualified=list.filter(b=>{const r=rankByName.get(normalize(b.name));return !!r&&(r.mapMeta.hasData||r.conf>=3||r.publicMatchups?.length||r.futureCounter?.games>=40);});
-    const defaultList=sort==='bestForDraft'?qualified:list;
+    const qualified=list.filter(b=>{const r=rankByName.get(normalize(b.name));return !!r&&competitiveUsagePct(r.meta,r.mapMeta)>=MIN_RISKY_USAGE_PCT&&(hasQualifiedMapEvidence(r.mapMeta,r.meta)||(r.publicMatchups||[]).some(m=>m.outcome==='beats'));});
+    const defaultList=sort==='bestForDraft'?(state.bans.length>=6?qualified:list.slice().sort((a,b)=>a.name.localeCompare(b.name))):list;
     const maxInitial=8;const expand=!!q||state.showAllBrawlers;const displayList=expand?list:defaultList;const shown=expand?displayList:displayList.slice(0,maxInitial);
     $('brawlerGrid').innerHTML=shown.map(b=>{
       const disabled=isUnavailable(b);const banned=isBanned(b.id);const row=metaByName.get(normalize(b.name));const rank=rankByName.get(normalize(b.name));const mapMeta=proMapFor(b.name,map);
-      const usage=row?`${row.games} local appearances · ${(row.rate*100).toFixed(0)}% adjusted WR · ${(row.pickRate*100).toFixed(1)}% pick rate`:'No local map sample';
-      const scoreText=rank?`DRAFT FIT ${rank.score} · PICK ${rank.pickNumber}/6`:mapMeta.hasData?`MAP #${mapMeta.rank} · ${mapMeta.winRate.toFixed(1)}%`:'No map shortlist result';
-      const evidence=row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% local support`:mapMeta.source==='Imported Pro snapshot'?`Imported Pro snapshot · ${mapMeta.windowDays} days · ${mapMeta.played} picks`:mapMeta.hasData?'Dated Masters–Pro map snapshot':'';
+      const bansComplete=state.bans.length>=6;const usage=bansComplete&&row?`${row.games} local appearances · ${(row.rate*100).toFixed(0)}% adjusted WR · local frequency only`:'';
+      const scoreText=!bansComplete?'BAN PHASE':rank?`DRAFT FIT ${rank.score} · PICK ${rank.pickNumber}/6`:mapMeta.hasData?`MAP #${mapMeta.rank} · ${mapMeta.winRate.toFixed(1)}%`:'No map shortlist result';
+      const evidence=!bansComplete?'':row?`${row.totalMapMatches} map matches · ${Math.round(row.confidence*100)}% local support`:mapMeta.source==='Imported Pro snapshot'?`Imported Pro snapshot · ${mapMeta.windowDays} days · ${mapMeta.played} picks`:mapMeta.hasData?'Dated Masters–Pro map snapshot':'';
       return `<button class="brawler-tile ${rank&&rank.rank<=3?'top-ranked':''}" data-id="${b.id}" ${disabled?'disabled':''} title="${safe(b.name)}${banned?' — banned':''}"><img loading="lazy" src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}" onerror="this.style.opacity=.15"><span>${safe(b.name)}</span><small>${safe(className(b))}</small><small class="tile-meta">${safe(scoreText)}</small><small class="tile-sample">${safe(usage)}${evidence?' · '+safe(evidence):''}</small>${rank&&rank.rank<=3?`<i class="mini-mark rank-mark">#${rank.rank}</i>`:''}${banned?'<i class="mini-mark">BAN</i>':''}</button>`;
     }).join('')||`<div class="empty-state" style="grid-column:1/-1">${accountRestricted&&!state.accountBrawlers.length?'Load your player tag to filter to Power 11 Brawlers.':'No available Brawlers match this search.'}</div>`;
     $('pickerMore').innerHTML=!q&&!state.showAllBrawlers&&list.length>shown.length?`<button type="button" class="btn ghost small" data-show-all-brawlers>Show all ${list.length} available Brawlers</button>`:(!q&&state.showAllBrawlers?`<span class="panel-kicker">Showing all ${list.length} available Brawlers, ranked by ${sort==='bestForDraft'?'draft fit':sort==='mapMeta'?'Masters–Pro map results':sort}.</span>`:'');
   }
   $('brawlerGrid').addEventListener('click',e=>{const tile=e.target.closest('.brawler-tile');if(!tile||tile.disabled)return;const b=state.brawlers.find(x=>String(x.id)===tile.dataset.id);if(b)addToDraft(b);});
   function addToDraft(b){
+    if(state.action==='pick'&&state.bans.length<6){toast('Complete all six bans before making picks.');return;}
     if(state.action==='ban'){
       if(isBanned(b.id)){toast(`${b.name} is already banned.`);return;}
       const count=state.bans.filter(x=>x.side===state.side).length;
@@ -1119,23 +1286,29 @@
       return {...row,decisive,rate,rawRate:decisive?row.wins/decisive:.5,pickRate:mapPickRate,modePickRate,confidence:eff/(eff+20),totalMapMatches:mapRecords.length};
     }).sort((a,b)=>b.rate-a.rate||b.games-a.games);
   }
-  // Usage floor prevents tiny-sample / near-zero-pick Brawlers from crowding
-  // either safe recommendations or ban suggestions. Rates are expressed as %.
+  // Competitive recommendation gates. All percentages are pick-rate percentages.
+  // Local tracked matches can inform composition context, but never qualify usage or map evidence.
   const MIN_COMPETITIVE_USAGE_PCT = 1.5;
   const MIN_RISKY_USAGE_PCT = 1.0;
-  function competitiveUsagePct(meta,mapMeta,mapRow,stats){
+  const MIN_MAP_PICK_RATE_PCT = 1.5;
+  const MIN_MAP_PRO_APPEARANCES = 15;
+  function competitiveUsagePct(meta,mapMeta){
+    // If an imported Pro map snapshot exists, it is authoritative: do not fall back
+    // to mode rates for Brawlers absent from that snapshot.
     if(mapMeta?.importedSnapshot) return mapMeta.hasData && Number.isFinite(Number(mapMeta.pickRate)) ? Number(mapMeta.pickRate) : 0;
-    if(mapMeta?.source==='Imported Pro snapshot' && Number.isFinite(Number(mapMeta.pickRate))) return Number(mapMeta.pickRate);
     if(meta?.hasData && Number.isFinite(Number(meta.pickRate))) return Number(meta.pickRate);
-    if(mapRow && Number.isFinite(Number(mapRow.pickRate))) return Number(mapRow.pickRate)*100;
-    if(stats && Number(stats.mapGames)>=5 && Number.isFinite(Number(stats.mapPickRate))) return Number(stats.mapPickRate)*100;
     return 0;
   }
-  function competitiveWinPct(meta,mapMeta,mapRow){
+  function competitiveWinPct(meta,mapMeta){
+    // Win rate must be exact-map competitive evidence; do not substitute local WR.
     if(mapMeta?.hasData && mapMeta.hasWinData!==false && Number.isFinite(Number(mapMeta.winRate))) return Number(mapMeta.winRate);
-    if(meta?.hasData && Number.isFinite(Number(meta.winRate))) return Number(meta.winRate);
-    if(mapRow && Number.isFinite(Number(mapRow.rawRate))) return Number(mapRow.rawRate)*100;
+    if(mapMeta?.hasData && Number.isFinite(Number(mapMeta.winRate))) return Number(mapMeta.winRate);
     return null;
+  }
+  function hasQualifiedMapEvidence(mapMeta,meta){
+    if(!mapMeta?.hasData || !Number.isFinite(Number(mapMeta.winRate))) return false;
+    if(mapMeta.importedSnapshot) return mapMeta.hasWinData!==false && Number(mapMeta.played)>=MIN_MAP_PRO_APPEARANCES;
+    return !!meta?.hasData;
   }
   function renderBanRecommendations(records=prepareEvidenceRecords()){
     const el=$('banRecommendations');if(!el)return;
@@ -1155,7 +1328,9 @@
       const mapAnchor=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:(meta.hasData?.5+(meta.signal-.5)*.16:.5));
       const localConfidence=Math.min(.55,row?.confidence||0);
       const mapFit=mapAnchor*(1-localConfidence)+(row?.rate??.5)*localConfidence;
-      return {b,meta,mapMeta,mapFit,score:mapMeta.importedSnapshot?mapFit:mapFit*.88+meta.signal*.12};
+      const usagePct=competitiveUsagePct(meta,mapMeta);
+      const usageSignal=clamp(Math.log1p(usagePct)/Math.log1p(12),0,1);
+      return {b,meta,mapMeta,mapFit,usagePct,usageSignal,score:usageSignal*.65+mapFit*.35};
     }).sort((a,b)=>b.score-a.score)[0];
     const rows=available.map(b=>{
       const meta=competitiveMetaFor(b.name,mode),mapMeta=proMapFor(b.name,map),mapRow=mapByName.get(normalize(b.name));
@@ -1170,15 +1345,18 @@
         publicCounter=publicMapMatchup(firstPickTarget.b.name,b.name,map);
         if(publicCounter?.outcome==='loses')counterDanger=Math.max(counterDanger,publicCounter.confidence);
       }
-      const proBanSignal=mapMeta.source==='Imported Pro snapshot'?mapMeta.banRate/100:0;
-      const proThreat=mapMeta.source==='Imported Pro snapshot'?.78*mapFit+.22*proBanSignal:mapMeta.importedSnapshot?mapFit:mapFit*.88+meta.signal*.12;
-      const score=firstPick?proThreat*.55+counterDanger*.45:proThreat;
-      return {b,meta,mapMeta,mapRow,mapFit,counter,counterDanger,publicCounter,score};
+      const usagePct=competitiveUsagePct(meta,mapMeta);
+      const usageSignal=clamp(Math.log1p(usagePct)/Math.log1p(12),0,1);
+      const proBanSignal=mapMeta.source==='Imported Pro snapshot'?clamp(Number(mapMeta.banRate||0)/100,0,1):0;
+      // Usage and actual Pro bans lead the list; map strength and counter evidence are secondary.
+      const score=firstPick?usageSignal*.48+proBanSignal*.22+mapFit*.20+counterDanger*.10
+        :usageSignal*.58+proBanSignal*.22+mapFit*.20;
+      return {b,meta,mapMeta,mapRow,mapFit,usagePct,counter,counterDanger,publicCounter,score};
     }).sort((a,b)=>b.score-a.score).slice(0,8);
     const targetLabel=firstPickTarget?`Protect the planned first pick: <b>${safe(firstPickTarget.b.name)}</b>.`:'No first-pick target is available.';
     const strategy=firstPick
       ?`${targetLabel} Direct counters are prioritized only when match-level evidence supports them; Imported Pro ban frequency is shown separately as a threat signal.`
-      :'Second pick: deny the strongest remaining map-specific Pro threats, using imported Pro ban and pick-frequency evidence when available.';
+      :'Second pick: prioritize frequently used Masters–Pro threats, then apply imported Pro ban frequency and map strength.';
     const proSnapshot=corestatsSnapshotFor(map,mode);const base=`<div class="enemy-report-head">Ban strategy · ${firstPick?'PROTECT FIRST PICK':'DENY THEIR FIRST PICK'}</div><div class="enemy-report-sub">${safe(map)} · ${safe(mode)}. ${strategy} ${proSnapshot?`Imported Pro ban rates use ${proSnapshot.setsWithBans} sets with recorded bans, last ${proSnapshot.windowDays} days (snapshot ${proSnapshot.asOf}).`:'No imported Pro ban snapshot for this map; bans use available map and matchup evidence.'}</div>`;
     if(!rows.length){el.innerHTML=base+'<div class="empty-state">No available Brawlers remain.</div>';return;}
     const remaining=state.bans.filter(x=>x.side===state.side).length>=3;
@@ -1190,7 +1368,7 @@
       else if(firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name))reason='Our planned first pick — do not ban';
       else if(!firstPick)reason=x.mapMeta.source==='Imported Pro snapshot'?`Imported Pro ban ${x.mapMeta.banRate.toFixed(1)}% · pick ${x.mapMeta.pickRate.toFixed(1)}%`:x.mapMeta.importedSnapshot?'Not included in imported Pro map sample — neutral':'Deny likely opponent first pick';
       const isTarget=firstPick&&firstPickTarget&&normalize(x.b.name)===normalize(firstPickTarget.b.name);
-      return `<div class="ban-rec"><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt=""><div><strong>${safe(x.b.name)} · ${Math.round(x.score*100)} priority</strong><small>${safe(reason)} · ${x.mapMeta?.source==='Imported Pro snapshot'?`Imported Pro ${x.mapMeta.pickRate.toFixed(1)}% pick / ${x.mapMeta.banRate.toFixed(1)}% ban / ${x.mapMeta.presenceRate.toFixed(1)}% presence / ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.mapMeta?.hasData?`map top ${x.mapMeta.rank} (${x.mapMeta.winRate.toFixed(1)}%)`:'no published map result'} · ${safe(sample)}</small></div><button class="btn small" data-ban-suggest="${safe(x.b.id)}" ${remaining||isTarget?'disabled':''}>${isTarget?'KEEP':'BAN'}</button></div>`;
+      return `<div class="ban-rec"><img src="${safe(x.b.imageUrl2||x.b.imageUrl||'')}" alt=""><div><strong>${safe(x.b.name)} · ${Math.round(x.score*100)} priority</strong><small>${safe(reason)} · ${x.usagePct.toFixed(1)}% competitive usage · ${x.mapMeta?.source==='Imported Pro snapshot'?`Imported Pro ${x.mapMeta.pickRate.toFixed(1)}% pick / ${x.mapMeta.banRate.toFixed(1)}% ban / ${x.mapMeta.presenceRate.toFixed(1)}% presence / ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.mapMeta?.hasData?`map top ${x.mapMeta.rank} (${x.mapMeta.winRate.toFixed(1)}%)`:'no published map result'} · ${safe(sample)}</small></div><button class="btn small" data-ban-suggest="${safe(x.b.id)}" ${remaining||isTarget?'disabled':''}>${isTarget?'KEEP':'BAN'}</button></div>`;
     }).join('');
   }
   function compositionWarnings(teamIds, enemyIds, modeName){
@@ -1443,7 +1621,7 @@
         .map(blueBrawler=>publicMapMatchup(b.name,blueBrawler.name,map)).filter(x=>x&&x.outcome==='beats');
       const mapScore=mapMeta.hasData?mapMeta.signal:(mapMeta.importedSnapshot?.5:.5+(meta.signal-.5)*.16);
       return {b,meta,mapMeta,directCounters,mapScore};
-    }).filter(x=>(x.mapMeta.hasData||(!x.mapMeta.importedSnapshot&&x.meta.signal>=.57)||x.directCounters.length) && competitiveUsagePct(x.meta,x.mapMeta,null,null)>=MIN_RISKY_USAGE_PCT)
+    }).filter(x=>(hasQualifiedMapEvidence(x.mapMeta,x.meta)||x.directCounters.length>0) && competitiveUsagePct(x.meta,x.mapMeta)>=MIN_RISKY_USAGE_PCT)
       .sort((a,b)=>(b.directCounters.length-a.directCounters.length)||((b.mapMeta.pickRate||0)-(a.mapMeta.pickRate||0))||b.mapScore-a.mapScore)
       .slice(0,18);
     const rows=shortlist.map(x=>({b:x.b,directCounterCount:x.directCounters.length,...recommendationScore(x.b,records,'red',{skipFuture:true})}))
@@ -1476,8 +1654,10 @@
     const accountRestricted=state.accountMode==='account'&&focusSide==='blue';
     const ownedP11=new Set((state.accountBrawlers||[]).filter(x=>Number(x.power)>=11).map(x=>normalize(x.name)));
     const pool=state.brawlers.filter(b=>!isUnavailable(b)&&(!accountRestricted||ownedP11.has(normalize(b.name))));
+    const bansComplete=state.bans.length>=6;
     const allCandidates=pool.map(b=>({b,...recommendationScore(b,records)}));
-    state.draftRankings=allCandidates.slice().sort((a,b)=>b.score-a.score).map((x,i)=>({...x,rank:i+1}));
+    const pickerQualified=allCandidates.filter(x=>competitiveUsagePct(x.meta,x.mapMeta)>=MIN_RISKY_USAGE_PCT&&(hasQualifiedMapEvidence(x.mapMeta,x.meta)||(x.publicMatchups||[]).some(m=>m.outcome==='beats'&&m.confidence>=.50)));
+    state.draftRankings=bansComplete?pickerQualified.slice().sort((a,b)=>b.score-a.score).map((x,i)=>({...x,rank:i+1})):[];
     const mode=state.modes.find(m=>m.name===state.selectedMode)?.name||'selected mode';
     const map=state.maps.find(m=>String(m.id)===state.selectedMap)?.name||'selected map';
     const opponentSide=focusSide==='blue'?'red':'blue';
@@ -1486,7 +1666,6 @@
     const rosterLabel=accountRestricted?' · Power 11 owned roster only':state.accountMode==='account'&&focusSide==='red'?' · opponent shown with full roster':'';
     const nextPickNumber=Math.min(6,state.pickHistory.length+1);
     const pickProfile=draftPickProfile(nextPickNumber);
-    const bansComplete=state.bans.length>=6;
     $('recIntro').textContent=bansComplete?`${focusLabel} · PICK ${nextPickNumber}/6 · ${map} · ${mode} · ${allyCount} teammate picks · ${enemies} revealed enemy picks${rosterLabel}`:`BAN PHASE · ${state.bans.length}/6 bans completed · recommendations unlock after all six bans`;
     const strategyNote=$('pickStrategyNote');if(strategyNote)strategyNote.textContent=bansComplete?'Three safe picks prioritize established competitive usage and win rate. Two risky picks highlight strong map or matchup upside.': 'Finish all six bans to reveal the three safe picks and two risky picks.';
     renderBrawlerPicker();
@@ -1497,29 +1676,33 @@
       return;
     }
     const ranked=allCandidates.map(x=>{
-      const usage=competitiveUsagePct(x.meta,x.mapMeta,x.stats?.mapRow,x.stats);
-      const win=competitiveWinPct(x.meta,x.mapMeta,null);
+      const usage=competitiveUsagePct(x.meta,x.mapMeta);
+      const win=competitiveWinPct(x.meta,x.mapMeta);
       const reliability=x.mapMeta?.source==='Imported Pro snapshot'?clamp((Number(x.mapMeta.played)||0)/30,0,1):Number(x.meta?.reliability)||0;
-      const adjustedWin=win===null?50:50+(win-50)*Math.max(.15,reliability);
+      const adjustedWin=win===null?50:50+(win-50)*Math.max(.25,reliability);
       const usageSignal=clamp(Math.log1p(usage)/Math.log1p(12),0,1);
-      const safeScore=adjustedWin*.58+usageSignal*100*.27+x.score*.15;
+      const winSignal=win===null?0:clamp((adjustedWin-48)/14,0,1);
+      // Safe rank weights competitive usage first, exact-map win rate second, draft fit third.
+      const safeScore=usageSignal*50+winSignal*40+x.score*.10;
       const matchupRows=(x.stats?.enemyMatchups||[]).filter(m=>m.total>=8&&m.confidence>=.30&&m.combinedFit>=.57);
       const matchupUpside=matchupRows.length?Math.max(...matchupRows.map(m=>m.combinedFit)):.5;
       const publicUpside=(x.publicMatchups||[]).some(m=>m.outcome==='beats'&&m.confidence>=.50);
-      const mapUpside=x.mapMeta?.source==='Imported Pro snapshot'&&x.mapMeta.hasData&&x.mapMeta.hasWinData!==false&&Number(x.mapMeta.played)>=10&&Number(x.mapMeta.winRate)>=55;
-      const modeUpside=x.meta?.hasData&&Number(x.meta.winRate)>=55&&Number(x.meta.pickRate)>=MIN_RISKY_USAGE_PCT&&Number(x.meta.reliability)>=.40;
-      const riskyEvidence=publicUpside||mapUpside||modeUpside||matchupUpside>=.56;
-      return {...x,usagePct:usage,winPct:win,adjustedWin,safeScore,matchupUpside,riskyEvidence};
+      const mapEvidence=hasQualifiedMapEvidence(x.mapMeta,x.meta);
+      const mapUpside=mapEvidence&&Number(x.mapMeta.winRate)>=55;
+      const riskyEvidence=mapUpside||publicUpside;
+      return {...x,usagePct:usage,winPct:win,adjustedWin,safeScore,matchupUpside,riskyEvidence,mapEvidence};
     });
-    // Safe pool must have real usage and win-rate evidence; low-usage outliers are excluded.
-    const safePicks=ranked.filter(x=>x.usagePct>=MIN_COMPETITIVE_USAGE_PCT&&x.winPct!==null)
+    // Safe options must be genuine Masters-to-Pro map candidates, with mode usage >=1.5%.
+    const safePicks=ranked.filter(x=>x.mapEvidence&&x.usagePct>=MIN_COMPETITIVE_USAGE_PCT&&x.winPct!==null)
       .sort((a,b)=>b.safeScore-a.safeScore).slice(0,3);
     const safeIds=new Set(safePicks.map(x=>String(x.b.id)));
-    // Risky pool favors specific map/matchup upside; usage may be lower, but evidence must exist.
-    const riskyPicks=ranked.filter(x=>!safeIds.has(String(x.b.id))&&x.usagePct>=MIN_RISKY_USAGE_PCT&&x.riskyEvidence)
+    // Risky options need >=1.0% competitive usage plus exact-map upside or supported counters.
+    const riskyPicks=ranked.filter(x=>!safeIds.has(String(x.b.id))&&x.usagePct>=MIN_RISKY_USAGE_PCT&&x.riskyEvidence&&(x.mapEvidence&&Number(x.mapMeta.winRate)>=55||x.publicMatchups?.some(m=>m.outcome==='beats'&&m.confidence>=.50)))
       .sort((a,b)=>{
-        const aRisk=a.matchupUpside*.45+(a.mapMeta?.hasData?Number(a.mapMeta.winRate)/100*.35:0)+(a.meta?.hasData?Number(a.meta.winRate)/100*.20:0)+(a.score/100*.10);
-        const bRisk=b.matchupUpside*.45+(b.mapMeta?.hasData?Number(b.mapMeta.winRate)/100*.35:0)+(b.meta?.hasData?Number(b.meta.winRate)/100*.20:0)+(b.score/100*.10);
+        const aPublic=(a.publicMatchups||[]).filter(m=>m.outcome==='beats').reduce((v,m)=>Math.max(v,m.confidence),0);
+        const bPublic=(b.publicMatchups||[]).filter(m=>m.outcome==='beats').reduce((v,m)=>Math.max(v,m.confidence),0);
+        const aRisk=(a.mapEvidence?clamp((Number(a.mapMeta.winRate)-50)/12,0,1)*.50:0)+Math.log1p(a.usagePct)/Math.log1p(12)*.25+aPublic*.25;
+        const bRisk=(b.mapEvidence?clamp((Number(b.mapMeta.winRate)-50)/12,0,1)*.50:0)+Math.log1p(b.usagePct)/Math.log1p(12)*.25+bPublic*.25;
         return bRisk-aRisk;
       }).slice(0,2);
     const display=[...safePicks.map((x,i)=>({...x,group:'SAFE',groupRank:i+1})),...riskyPicks.map((x,i)=>({...x,group:'RISKY',groupRank:i+1}))];
@@ -1530,11 +1713,11 @@
     }else{
       // Rebuild with explicit group headings so the two recommendation types are visually distinct.
       const renderGroup=(items,label,desc)=>items.length?`<div class="panel-kicker" style="margin:10px 0 8px;font-weight:900">${label} <span style="font-weight:500">· ${desc}</span></div>${items.map(x=>{
-        const mapText=x.mapMeta.source==='Imported Pro snapshot'?`${x.mapMeta.pickRate.toFixed(1)}% Pro pick · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% WR'}`:x.stats.mapGames?`${(x.stats.mapRate*100).toFixed(1)}% local map WR · ${x.stats.mapGames} games`:'Map evidence limited';
+        const mapText=x.mapMeta.source==='Imported Pro snapshot'?`${x.mapMeta.pickRate.toFixed(1)}% exact-map Pro pick · ${x.mapMeta.hasWinData===false||x.mapMeta.winRate===null?'WR n/a':x.mapMeta.winRate.toFixed(1)+'% map WR'}`:`Masters–Pro map #${x.mapMeta.rank} · ${Number(x.mapMeta.winRate).toFixed(1)}% exact-map WR`;
         const matchup=(x.publicMatchups||[]).filter(m=>m.outcome==='beats').map(m=>`Strong published matchup into ${m.enemy}`).join(' · ');
         return `<div class="rec-card"><img loading="lazy" src="${safe(x.b.imageUrl2||x.b.imageUrl)}" alt=""><div><div class="rec-rank">${label} ${x.groupRank}</div><div class="rec-name">${safe(x.b.name)}</div><div class="rec-desc">${safe(mapText)} · ${x.usagePct.toFixed(1)}% usage · ${x.winPct===null?'WR n/a':x.winPct.toFixed(1)+'% WR'}</div><div class="rec-meta-line">Draft fit ${x.score}/100${matchup?' · '+safe(matchup):''}</div><div class="rec-actions"><button class="btn primary small" data-pick-suggest="${x.b.id}" ${!focusSide?'disabled':''}>Pick ${safe(x.b.name)}</button></div><details><summary>Why this pick?</summary><div class="rec-reasons">${[['Map performance',x.mapSignal],['Competitive win rate',x.metaSignal],['Pick frequency',x.popularitySignal],['Team synergy',x.synergySignal],['Composition fit',x.compositionSignal],['Revealed matchup',x.counter]].map(([k,v])=>`<span>${safe(k)}<b>${v}/100</b></span>`).join('')}</div></details></div></div>`;
       }).join('')}`:'';
-      $('recommendationList').innerHTML=renderGroup(safePicks,'SAFE PICKS','3 proven options · at least 1.5% competitive usage + win-rate evidence')+renderGroup(riskyPicks,'RISKY PICKS','2 higher-upside options · at least 1.0% usage + supported map/matchup evidence')||'<div class="empty-state">Not enough reliable evidence for recommendations.</div>';
+      $('recommendationList').innerHTML=renderGroup(safePicks,'SAFE PICKS','up to 3 proven options · at least 1.5% Masters–Pro mode usage + exact-map win-rate evidence')+renderGroup(riskyPicks,'RISKY PICKS','up to 2 evidence-backed options · at least 1.0% Masters–Pro usage + 55%+ exact-map WR or published map-counter evidence')||'<div class="empty-state">Not enough reliable evidence for recommendations.</div>';
     }
     renderEnemyMatchupReport(records);renderBanRecommendations(records);renderMatchIntelligence(records,map,mode);
     const top=safePicks?.[0]||riskyPicks?.[0];
@@ -1563,10 +1746,8 @@
     const bestMaps=makeMapAggregate(records).filter(x=>normalize(x.name)===normalize(b.name)&&state.maps.some(m=>normalize(m.name)===normalize(x.map)&&m.gameMode?.name===x.mode)&&x.games>=2).sort((a,b)=>b.rate-a.rate||b.games-a.games).slice(0,3);
     const rankedHtml=overall?`<div class="ranked-profile"><div class="panel-kicker" style="font-weight:900;margin-bottom:7px">PROFILE-FILTERED RANKED RESULTS</div><div class="ranked-profile-kpis"><span><b>${overall.games}</b> appearances</span><span><b>${(overall.rawRate*100).toFixed(1)}%</b> observed WR</span><span><b>${Math.round(overall.confidence*100)}%</b> sample support</span></div><div class="panel-kicker" style="font-weight:900;margin:12px 0 6px">BEST CURRENT RANKED MAPS</div>${bestMaps.length?bestMaps.map(x=>`<div class="ranked-map-line"><span>${safe(x.map)} <small>${safe(x.mode)} · ${x.games} appearances</small></span><b>${(x.rawRate*100).toFixed(1)}% WR</b></div>`).join(''):'<div class="panel-kicker">No current-rotation map sample yet.</div>'}</div>`:'<div class="ranked-profile"><div class="panel-kicker">No profile-filtered Ranked results for this Brawler yet.</div></div>';
     $('brawlerDetail').innerHTML=`<div class="detail-portrait"><img src="${safe(b.imageUrl2||b.imageUrl)}" alt="${safe(b.name)}"></div><div class="detail-name">${safe(b.name)}</div><div class="detail-meta">${safe(b.rarity?.name||'')} · ${safe(className(b))}</div>${rankedHtml}<div class="detail-desc">${safe(b.description||'No description available.')}</div><div class="panel-kicker" style="font-weight:900;margin:14px 0 6px">STAR POWERS</div>${(b.starPowers||[]).map(a=>`<div class="ability"><img src="${safe(a.imageUrl)}" alt=""><div><strong>${safe(a.name)}</strong><span>${safe(a.description||'')}</span></div></div>`).join('')||'<div class="panel-kicker">No star power data.</div>'}<div class="panel-kicker" style="font-weight:900;margin:14px 0 6px">GADGETS</div>${(b.gadgets||[]).map(a=>`<div class="ability"><img src="${safe(a.imageUrl)}" alt=""><div><strong>${safe(a.name)}</strong><span>${safe(a.description||'')}</span></div></div>`).join('')||'<div class="panel-kicker">No gadget data.</div>'}<div style="margin-top:13px"><button class="btn primary" id="detailPick">＋ Add to draft</button> <a class="btn small" style="display:inline-block" href="${safe(b.link||'#')}" target="_blank" rel="noreferrer">Brawlify profile ↗</a></div>`;
-    $('detailPick').onclick=()=>{setPage('draft');state.action='pick';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));addToDraft(b);};
+    $('detailPick').onclick=()=>{if(state.bans.length<6){toast('Complete all six bans before making picks.');return;}setPage('draft');state.action='pick';document.querySelectorAll('#draftAction button').forEach(x=>x.classList.toggle('active',x.dataset.action==='pick'));addToDraft(b);};
   }
-  const MIN_MAP_PICK_RATE_PCT = 1.0;
-  const MIN_MAP_PRO_APPEARANCES = 10;
   function competitiveMapShortlist(mapName,modeName){
     const snapshot=corestatsSnapshotFor(mapName,modeName);
     if(snapshot && Array.isArray(snapshot.brawlers)){
@@ -1585,12 +1766,13 @@
     const published=MAP_COMPETITIVE_META[normalize(mapName)]||[];
     return published.map(([key,mapWinRate],index)=>{
       const meta=competitiveMetaFor(key,modeName);
-      return {name:key,mapWinRate,modePickRate:Number(meta.pickRate)||0,modeWinRate:Number(meta.winRate)||null,
+      return {name:key,mapWinRate,modePickRate:meta.hasData?Number(meta.pickRate)||0:0,modeWinRate:meta.hasData?Number(meta.winRate)||null:null,
         reliability:Number(meta.reliability)||0,rank:index+1,source:'MASTERS–PRO MAP + MODE DATA'};
     }).filter(row=>row.modePickRate>=MIN_MAP_PICK_RATE_PCT && row.reliability>=.4)
       .map(row=>({...row,displayPickRate:row.modePickRate,displayWinRate:row.mapWinRate,
-        qualityScore:(.62*(50+(row.mapWinRate-50)*Math.max(.25,row.reliability)))+
-          (.38*(50+50*clamp(Math.log1p(row.modePickRate)/Math.log1p(12),0,1)))}))
+        // The usage signal has slightly greater weight than map win rate, as requested.
+        qualityScore:(.60*(50+50*clamp(Math.log1p(row.modePickRate)/Math.log1p(12),0,1)))+
+          (.40*(50+(row.mapWinRate-50)*Math.max(.25,row.reliability)))}))
       .sort((a,b)=>b.qualityScore-a.qualityScore||b.modePickRate-a.modePickRate)
       .slice(0,3);
   }
@@ -1609,12 +1791,12 @@
       const top=competitiveMapShortlist(m.name,mode);
       const best=top.length?`<div class="map-top-picks">${top.map((x,i)=>{
         const pickRate=Number(x.displayPickRate)||0,winRate=Number(x.displayWinRate)||0;
-        const sample=x.source==='PRO MAP SNAPSHOT'?` · ${x.played} Pro appearances`:` · ${pickRate.toFixed(1)}% mode pick`;
-        return `<span><b>#${i+1} ${safe(state.brawlers.find(b=>normalize(b.name)===normalize(x.name))?.name||x.name)}</b> · ${winRate.toFixed(1)}% map WR${sample}</span>`;
-      }).join('')}</div>`:'<div class="map-stats-line">No qualified Masters–Pro picks available. Low-usage or under-sampled Brawlers are intentionally not shown.</div>';
+        const sample=x.source==='PRO MAP SNAPSHOT'?` · ${x.played} Pro appearances`:` · ${pickRate.toFixed(1)}% Masters–Pro ${safe(mode)} pick rate`;
+        return `<span><b>#${i+1} ${safe(state.brawlers.find(b=>normalize(b.name)===normalize(x.name))?.name||x.name)}</b> · ${winRate.toFixed(1)}% exact-map WR${sample}</span>`;
+      }).join('')}</div>`:'<div class="map-stats-line">No picks meet the competitive usage floor (1.5%) and exact-map evidence requirement. The app will not fill the list with obscure picks.</div>';
       const sourceLine=snapshot
         ? `Masters–Pro map sample · ${Number(snapshot.totalSets||0).toLocaleString()} sets · ${safe(snapshot.asOf||'snapshot date unavailable')}`
-        : top.length?'Masters–Pro published map results + mode-level usage':'No reliable Masters–Pro map sample';
+        : top.length?'Masters–Pro map win rates + seven-day mode pick rates (minimum 1.5% usage)':'No qualifying Masters–Pro map picks';
       const art=m.imageUrl?`<img loading="lazy" src="${safe(m.imageUrl)}" alt="${safe(m.name)}" onerror="this.style.opacity=.15">`:`<div class="empty-state" style="height:105px;border:0;border-radius:0">Ranked map</div>`;
       return `<div class="map-card"><div class="map-art">${art}<span class="mode-chip">${safe(mode||'Game mode')}</span></div><div class="map-info"><strong>${safe(m.name)}</strong><small>${safe(m.environment?.name||'Current Ranked rotation')}</small><div class="map-stats-line">${safe(sourceLine)}${localMatchCount?` · ${localMatchCount.toLocaleString()} locally tracked eligible Ranked matches (context only)`:''}</div><div class="panel-kicker" style="font-weight:900;margin-top:8px">BEST COMPETITIVE BRAWLERS</div>${best}</div></div>`;
     }).join('')||'<div class="empty-state" style="grid-column:1/-1">No maps found for this mode.</div>';
